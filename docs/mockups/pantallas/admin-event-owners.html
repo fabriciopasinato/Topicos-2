@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alta de organizador · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+</head>
+<body data-rol="admin" data-actual="cuentas" data-titulo="Administrador · Alta de event owners (/admin/event-owners · AdminEventOwners.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Formulario</div>
+  <form class="panel angosta pila">
+    <a href="admin-cuentas.html" class="chico">← Volver al listado</a>
+    <h1>Alta de organizador</h1>
+    <p class="secundario">Crea una cuenta de event owner activa. El organizador completa sus datos después, desde su perfil.</p>
+    <label class="campo"><span>Email</span><input type="email" value="hola@lunaproducciones.example.com"></label>
+    <label class="campo"><span>Contraseña inicial</span><input type="password" value="farol-indigo-58"><span class="ayuda">Entre 10 y 128 caracteres. Que no sea común ni el email.</span></label>
+    <a class="btn prim ancho">Crear organizador</a>
+  </form>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Creado</div>
+  <div class="panel angosta pila"><div class="mensaje info">Organizador hola@lunaproducciones.example.com creado.</div></div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Email ya registrado y contraseña débil</div>
+  <form class="panel angosta pila">
+    <label class="campo con-error"><span>Email</span><input type="email" value="contacto@faro.example.com"></label>
+    <label class="campo con-error"><span>Contraseña inicial</span><input type="password" value="password123"><span class="error">Es una contraseña demasiado común.</span></label>
+    <div class="mensaje error">El email ya está registrado.</div>
+    <a class="btn des ancho">Crear organizador</a>
+  </form>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

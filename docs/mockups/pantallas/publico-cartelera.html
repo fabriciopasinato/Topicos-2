@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartelera · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .portada { background: var(--tinta); color: var(--crema); border-radius: 0 0 28px 28px; overflow: hidden; position: relative; }
+  .portada .contenedor { padding-top: 48px; padding-bottom: 48px; position: relative; z-index: 1; }
+  .portada .display span { color: var(--naranja); }
+  .portada::after { content: ""; position: absolute; right: -80px; top: -120px; width: 420px; height: 420px; border-radius: 50%;
+    background: var(--violeta); box-shadow: 0 0 0 60px rgba(198,244,50,.12); }
+  .filtros { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
+  .filtros .campo input { width: 190px; }
+</style>
+</head>
+<body data-rol="publico" data-actual="cartelera" data-titulo="Público · Cartelera (ruta / · Cartelera.jsx)">
+
+<!-- ======================= ESCRITORIO ======================= -->
+<div class="solo-escritorio">
+  <section class="portada">
+    <div class="contenedor pila">
+      <span class="chip">Cartelera</span>
+      <p class="display">Tu entrada,<br>en un <span>tik</span>.</p>
+      <p style="max-width:520px;color:var(--bruma)">Recitales, teatro, deporte, festivales y conferencias. Elegí, reservá y pagá en minutos.</p>
+    </div>
+  </section>
+
+  <main class="contenedor pagina pila-l">
+    <div class="entre">
+      <h1>Próximos eventos</h1>
+      <span class="secundario chico">6 eventos publicados</span>
+    </div>
+
+    <div class="panel filtros">
+      <div class="campo"><span>Tipo de evento</span>
+        <div class="pestanias">
+          <a class="pestania activa">Todos</a><a class="pestania">Recital</a><a class="pestania">Teatro</a>
+          <a class="pestania">Deporte</a><a class="pestania">Festival</a><a class="pestania">Conferencia</a><a class="pestania">Otro</a>
+        </div>
+      </div>
+      <label class="campo"><span>Desde</span><input type="date" value="2027-02-01"></label>
+      <label class="campo"><span>Hasta</span><input type="date" placeholder="dd/mm/aaaa"></label>
+    </div>
+
+    <div class="grilla-3">
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a4"><div class="franjas"></div><span class="chip">Festival</span></div><div class="fecha">05<small>Feb</small></div></div>
+        <div class="info"><h3>Ola Sur Fest 2027</h3><span class="lugar">Predio Costa Este · La Plata</span>
+          <div class="pie"><span class="precio">Desde<b class="dato">$ 25.000</b></span><span class="btn prim chico">Comprar</span></div></div>
+      </a>
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a2"><div class="franjas"></div><span class="chip">Teatro</span></div><div class="fecha">26<small>Feb</small></div></div>
+        <div class="info"><h3>La tempestad</h3><span class="lugar">Teatro Bosque Chico · La Plata</span>
+          <div class="pie"><span class="precio">Desde<b class="dato">$ 18.000</b></span><span class="btn prim chico">Comprar</span></div></div>
+      </a>
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a5"><div class="franjas"></div><span class="chip">Conferencia</span></div><div class="fecha">11<small>Mar</small></div></div>
+        <div class="info"><h3>Jornada Dev Ribera 2027</h3><span class="lugar">Centro de Convenciones Ribera</span>
+          <div class="pie"><span class="precio">Desde<b class="dato">$ 12.000</b></span><span class="btn prim chico">Comprar</span></div></div>
+      </a>
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a1"><div class="franjas"></div><span class="chip">Recital</span></div><div class="fecha">14<small>Mar</small></div></div>
+        <div class="info"><h3>Marea Alta en vivo</h3><span class="lugar">Anfiteatro Laguna Azul · La Plata</span>
+          <div class="pie"><span class="precio">Desde<b class="dato">$ 32.000</b></span><span class="btn prim chico">Comprar</span></div></div>
+      </a>
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a3"><div class="franjas"></div><span class="chip violeta">Deporte</span></div><div class="fecha">15<small>Mar</small></div></div>
+        <div class="info"><h3>Final Liga Sur</h3><span class="lugar">Estadio Río Claro · Berisso</span>
+          <span class="chip aviso" style="align-self:flex-start;margin-top:6px">Nueva fecha</span>
+          <div class="pie"><span class="precio">Desde<b class="dato">$ 15.000</b></span><span class="btn prim chico">Comprar</span></div></div>
+      </a>
+      <div class="tarjeta" style="box-shadow:none;border:2px dashed var(--arena);background:transparent;justify-content:center;align-items:center;padding:24px;text-align:center">
+        <p class="secundario chico">La cartelera muestra solo eventos publicados.<br>Los cancelados y los borradores no aparecen.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= CELULAR: feed «Descubrí» ======================= -->
+<div class="solo-celular feed">
+  <nav class="feed-cabecera">
+    <a class="activa">Todos</a><a>Esta semana</a><a class="pronto">Para vos<small>Pronto</small></a>
+  </nav>
+
+  <article class="slide">
+    <div class="afiche a1"><div class="franjas"></div></div>
+    <div class="velo"></div>
+    <span class="pista">Deslizá ↑ para ver más</span>
+    <div class="textos">
+      <div class="fila"><span class="chip">Recital · Sáb 14/3</span></div>
+      <h2>Marea Alta en vivo</h2>
+      <p class="meta">Anfiteatro Laguna Azul · La Plata<br>21:00 h · Platea numerada y Campo</p>
+      <div class="compra"><a href="publico-evento.html" class="btn prim">Comprar</a><span class="precio">Desde<b class="dato">$ 32.000</b></span></div>
+      <div class="progreso"><i></i></div>
+    </div>
+  </article>
+
+  <article class="slide">
+    <div class="afiche a4"><div class="franjas"></div></div>
+    <div class="velo"></div>
+    <div class="textos">
+      <div class="fila"><span class="chip">Festival · Vie 5/2</span></div>
+      <h2>Ola Sur Fest 2027</h2>
+      <p class="meta">Predio Costa Este · La Plata<br>16:00 h · Acceso general</p>
+      <div class="compra"><a href="publico-evento.html" class="btn prim">Comprar</a><span class="precio">Desde<b class="dato">$ 25.000</b></span></div>
+    </div>
+  </article>
+</div>
+
+<script src="../js/mockup.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crear evento · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .form-evento { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+  .alta-recinto { border: 2px dashed var(--violeta); border-radius: var(--radio-m); padding: 16px; background: #F7F3FF; }
+  @media (max-width: 720px) { .form-evento { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-rol="owner" data-actual="eventos" data-titulo="Event owner · Crear y editar evento (/owner/eventos/nuevo · NuevoEvento.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Nuevo evento · agregando un recinto</div>
+  <div class="pila-l">
+    <div class="pila"><a href="owner-mis-eventos.html" class="chico">← Mis eventos</a><h1>Nuevo evento</h1></div>
+    <div class="form-evento">
+      <form class="panel pila">
+        <label class="campo"><span>Nombre</span><input value="Noche de Jazz"></label>
+        <div class="campos-2">
+          <label class="campo"><span>Fecha y hora de inicio</span><input value="10/04/2027 21:00"></label>
+          <label class="campo"><span>Tipo</span><select><option>Recital</option></select></label>
+        </div>
+        <label class="campo"><span>Recinto</span><select><option>Elegí un recinto</option></select></label>
+        <div class="alta-recinto pila">
+          <b>Agregar un recinto</b>
+          <div class="campos-2">
+            <label class="campo"><span>Nombre del recinto</span><input value="Centro de Convenciones Ribera"></label>
+            <label class="campo"><span>Dirección</span><input value="Av. Costanera 2200"></label>
+          </div>
+          <a class="btn sec chico" style="align-self:flex-start">Guardar recinto</a>
+        </div>
+        <label class="campo"><span>Organizador</span><input value="Producciones Faro"></label>
+        <label class="campo"><span>Participantes (separados por coma)</span><input value="Cuarteto Bruma, Lía Ferro"></label>
+        <label class="campo"><span>Descripción</span><textarea>Una noche de standards y composiciones propias.</textarea></label>
+        <a href="owner-zonas.html" class="btn prim" style="align-self:flex-start">Crear evento</a>
+      </form>
+      <aside class="panel pila oscuro">
+        <span class="chip">Cómo sigue</span>
+        <h3>De borrador a la cartelera</h3>
+        <ol class="chico" style="margin:0;padding-left:18px;display:grid;gap:8px;color:var(--bruma)">
+          <li>El evento se crea como <b style="color:var(--crema)">borrador</b>.</li>
+          <li>Cargás los sectores y sus zonas, numeradas o generales.</li>
+          <li>Lo publicás: aparece en la cartelera y se habilita la venta.</li>
+        </ol>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Error al guardar</div>
+  <form class="panel pila media">
+    <label class="campo"><span>Nombre del recinto</span><input value=""></label>
+    <div class="mensaje error">Revisá el nombre del recinto.</div>
+    <div class="mensaje error">Revisá los datos del evento.</div>
+  </form>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Edición de un evento publicado</div>
+  <form class="panel pila media">
+    <h3>Datos del evento</h3>
+    <label class="campo"><span>Nombre</span><input value="Marea Alta en vivo"></label>
+    <label class="campo"><span>Descripción</span><textarea>Presentación del disco «Marejada». Apertura de puertas a las 19:30 h.</textarea></label>
+    <p class="secundario chico">Con el evento publicado no se cambia el recinto: la fecha se cambia con «Reprogramar».</p>
+    <div class="mensaje exito">Cambios guardados.</div>
+    <a class="btn prim" style="align-self:flex-start">Guardar cambios</a>
+  </form>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

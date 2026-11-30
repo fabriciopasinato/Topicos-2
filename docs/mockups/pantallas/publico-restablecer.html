@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restablecer contraseña · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<link rel="stylesheet" href="../css/acceso.css">
+</head>
+<body data-rol="publico" data-actual="login" data-titulo="Público · Restablecer contraseña (/restablecer · Restablecer.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Contraseña nueva</div>
+  <div class="acceso">
+    <div class="acceso-marca"><img src="../../marca/logo/tikquet-isotipo.svg" alt=""><p class="display">Nueva clave.</p><p>Al guardarla se cierran todas tus sesiones abiertas.</p></div>
+    <form class="acceso-form pila">
+      <h1>Nueva contraseña</h1>
+      <label class="campo"><span>Contraseña nueva</span><input type="password" value="jirafa-violeta-77"><span class="ayuda">Entre 10 y 128 caracteres. Que no sea común ni tu email.</span></label>
+      <label class="campo"><span>Repetir contraseña</span><input type="password" value="jirafa-violeta-77"></label>
+      <a href="publico-login.html" class="btn prim ancho">Guardar contraseña</a>
+    </form>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Guardada · vuelve al ingreso</div>
+  <div class="panel angosta pila">
+    <div class="mensaje exito">Contraseña actualizada. Ya podés ingresar.</div>
+    <h2>Ingresar</h2>
+    <label class="campo"><span>Email</span><input type="email" placeholder="tu@email.com"></label>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Link vencido o ya usado</div>
+  <div class="panel angosta pila" style="text-align:center">
+    <span class="chip error" style="margin:0 auto">Link vencido</span>
+    <h2>El link no es válido</h2>
+    <p class="secundario">El link venció o ya se usó. Pedí uno nuevo.</p>
+    <a href="publico-olvide.html" class="btn prim">Pedir otro link</a>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

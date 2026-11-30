@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<link rel="stylesheet" href="../css/acceso.css">
+</head>
+<body data-rol="publico" data-actual="login" data-titulo="Público · Ingresar (/login · Login.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Formulario</div>
+  <div class="acceso">
+    <div class="acceso-marca"><img src="../../marca/logo/tikquet-isotipo.svg" alt=""><p class="display">Hola de nuevo.</p><p>Tus entradas te esperan.</p></div>
+    <form class="acceso-form pila">
+      <h1>Ingresar</h1>
+      <label class="campo"><span>Email</span><input type="email" value="ana.perez@example.com"></label>
+      <label class="campo foco"><span>Contraseña</span><input type="password" value="tortuga-azul-42"></label>
+      <a href="cliente-compras.html" class="btn prim ancho">Ingresar</a>
+      <p class="chico"><a href="publico-olvide.html">Olvidé mi contraseña</a></p>
+      <hr class="separador">
+      <p class="chico secundario">¿No tenés cuenta? <a href="publico-registro.html">Registrate</a></p>
+    </form>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Credenciales incorrectas (también cuenta bloqueada)</div>
+  <form class="acceso-form pila panel" style="margin:0 auto">
+    <h2>Ingresar</h2>
+    <label class="campo"><span>Email</span><input type="email" value="ana.perez@example.com"></label>
+    <label class="campo"><span>Contraseña</span><input type="password" value="xxxxxxxxxx"></label>
+    <div class="mensaje error">Email o contraseña incorrectos.</div>
+    <a class="btn prim ancho">Ingresar</a>
+    <p class="chico"><a href="publico-olvide.html">Olvidé mi contraseña</a></p>
+    <p class="mk-nota">Una cuenta bloqueada responde igual, para no confirmar contraseñas: el aviso llega por email.</p>
+  </form>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Email sin verificar</div>
+  <form class="acceso-form pila panel" style="margin:0 auto">
+    <h2>Ingresar</h2>
+    <div class="mensaje aviso">Tenés que verificar tu email antes de ingresar.</div>
+    <a class="btn sec ancho">Reenviar email de verificación</a>
+    <div class="mensaje info">Te enviamos un nuevo email de verificación.</div>
+  </form>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Sesión cerrada por el sistema</div>
+  <form class="acceso-form pila panel" style="margin:0 auto">
+    <div class="mensaje info">Tu sesión se cerró. Volvé a ingresar.</div>
+    <h2>Ingresar</h2>
+    <label class="campo"><span>Email</span><input type="email" placeholder="tu@email.com"></label>
+    <label class="campo"><span>Contraseña</span><input type="password"></label>
+    <a class="btn des ancho">Ingresar</a>
+  </form>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

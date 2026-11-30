@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devoluciones · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .solicitudes { display: grid; gap: 16px; }
+  .solicitud { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  .solicitud .ids { font-family: var(--f-dato); font-size: 13px; color: var(--humo); }
+  .motivo { background: #FBF4EC; border-radius: var(--radio-m); padding: 10px 14px; font-size: 14px; }
+  @media (max-width: 720px) { .solicitud { grid-template-columns: 1fr; gap: 14px; } }
+</style>
+</head>
+<body data-rol="admin" data-actual="devoluciones" data-titulo="Administrador · Devoluciones (/admin/devoluciones · AdminDevoluciones.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Pendientes</div>
+  <div class="pila-l">
+    <div class="entre"><h1>Gestión de devoluciones</h1>
+      <label class="campo" style="min-width:220px"><span>Filtrar por estado</span><select><option>Pendientes</option></select></label></div>
+    <div class="solicitudes">
+      <article class="panel solicitud">
+        <div class="pila">
+          <div class="fila"><h3>Solicitud #18</h3><span class="chip aviso">Pendiente</span></div>
+          <p>Asiento C-7 · <span class="dato">$ 30.000</span> · Zona #12</p>
+          <p class="ids">Orden #004102 · Evento #3 · Cliente #20 · vie 26/2/2027</p>
+          <div class="motivo">Motivo del cliente: «Se me superpone con un viaje».</div>
+        </div>
+        <div class="pila">
+          <label class="campo"><span>Nota de resolución (opcional)</span><textarea placeholder="Observaciones para el cliente"></textarea></label>
+          <div class="fila"><a class="btn prim chico">Aprobar</a><a class="btn sec chico">Rechazar</a></div>
+        </div>
+      </article>
+      <article class="panel solicitud">
+        <div class="pila">
+          <div class="fila"><h3>Solicitud #19</h3><span class="chip aviso">Pendiente</span><span class="chip error">Evento cancelado</span></div>
+          <p>Asiento A-3 · <span class="dato">$ 22.000</span> · Zona #15</p>
+          <p class="ids">Orden #004156 · Evento #6 · Cliente #34 · sáb 20/2/2027</p>
+        </div>
+        <div class="pila">
+          <label class="campo"><span>Nota de resolución (opcional)</span><textarea placeholder="Observaciones para el cliente">Evento cancelado por el organizador: se devuelve el total.</textarea></label>
+          <div class="fila"><a class="btn prim chico">Aprobar</a><a class="btn sec chico">Rechazar</a></div>
+        </div>
+      </article>
+    </div>
+    <div class="mensaje info">Devolución #17 aprobada.</div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Resueltas</div>
+  <div class="solicitudes">
+    <article class="panel pila">
+      <div class="fila"><h3>Solicitud #15</h3><span class="chip exito">Aprobada</span></div>
+      <p>Entrada general · <span class="dato">$ 32.000</span> · Zona #2</p>
+      <p class="ids">Orden #004001 · Evento #1 · Cliente #27 · sáb 14/3/2027</p>
+    </article>
+    <article class="panel pila">
+      <div class="fila"><h3>Solicitud #14</h3><span class="chip error">Rechazada</span></div>
+      <p>Asiento B-9 · <span class="dato">$ 40.000</span> · Zona #9</p>
+      <p class="secundario chico">Nota de resolución: El evento es en menos de 48 h.</p>
+    </article>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Sin solicitudes</div>
+  <div class="vacio"><p>No hay solicitudes de devolución para el filtro seleccionado.</p></div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>
