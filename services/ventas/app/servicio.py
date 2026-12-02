@@ -11,6 +11,7 @@ las consultas (DISPONIBLE_EFECTIVO). El reloj es siempre now() de PostgreSQL.
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -23,6 +24,8 @@ from app.models import (
     ACTIVA, CANCELADA, DEVOLUCION_PENDIENTE, ESTADOS_DEVOLUCION, PAGADA,
     Devolucion, IdempotencyKey, InventarioEvento, Orden, OrdenItem, Reserva, Ticket,
 )
+
+log = logging.getLogger("ventas")
 
 # Unica definicion de "disponible": la usan las reservas y la disponibilidad.
 DISPONIBLE_EFECTIVO = (
@@ -135,7 +138,7 @@ def _filas_de_tickets(inventario: dict) -> list[dict]:
 
 
 def _contenido(fecha_inicio, tickets) -> tuple:
-    entradas = sorted((t["zona_id"], t["tipo_zona"], Decimal(str(t["precio"])), t["fila"] or "", t["numero"] or 0)
+    entradas = sorted((t["zona_id"], t["tipo_zona"], Decimal(t["precio"]), t["fila"] or "", t["numero"] or 0)
                       for t in tickets)
     return fecha_inicio, entradas
 
@@ -165,6 +168,7 @@ def recibir_inventario(session: Session, inventario: dict) -> bool:
             return False
         if session.execute(text("SELECT 1 FROM reservas WHERE evento_id = :e LIMIT 1"), {"e": evento_id}).first():
             session.rollback()
+            log.warning("inventario distinto rechazado: el evento %s ya tuvo reservas", evento_id)
             raise InventarioDistinto()
         session.execute(text("DELETE FROM tickets WHERE evento_id = :e"), {"e": evento_id})
         session.execute(text("UPDATE inventario_eventos SET fecha_inicio = :f WHERE evento_id = :e"),

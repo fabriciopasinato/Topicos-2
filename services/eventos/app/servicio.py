@@ -1,5 +1,6 @@
 """Logica de negocio de eventos. Recibe una Session y no conoce HTTP."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,6 +17,8 @@ from app.models import (
     Organizador, Participante, Recinto, Sector, TipoEvento, TipoOperacion, Zona,
 )
 from app.schemas import EventoIn, EventoPatch, ZonaIn
+
+log = logging.getLogger("eventos")
 
 
 class NoEncontrado(Exception):
@@ -355,6 +358,7 @@ def publicar(session: Session, evento_id: int, identidad: Identidad, ventas: Cli
         raise
     except InventarioRechazado:
         session.rollback()
+        log.warning("ventas rechazo el inventario del evento %s: ya tiene otro con reservas", evento_id)
         raise Conflicto("ventas ya tiene otro inventario de este evento con reservas: no se puede publicar con estos cambios")
 
     evento.estado = PUBLICADO

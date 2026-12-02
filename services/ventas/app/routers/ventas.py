@@ -1,8 +1,9 @@
 from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app import servicio
@@ -21,7 +22,7 @@ cliente_o_admin = requiere_rol("cliente", "administrador")
 class ZonaInventario(BaseModel):
     zona_id: int
     tipo: str = Field(pattern="^(numerada|general)$")
-    precio: str
+    precio: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     asientos: list[dict] | None = None
     capacidad: int | None = Field(default=None, gt=0)
 
@@ -29,7 +30,7 @@ class ZonaInventario(BaseModel):
 class InventarioIn(BaseModel):
     evento_id: int
     zonas: list[ZonaInventario]
-    fecha_inicio: datetime | None = None
+    fecha_inicio: AwareDatetime | None = None
 
 
 class ActualizacionEventoIn(BaseModel):

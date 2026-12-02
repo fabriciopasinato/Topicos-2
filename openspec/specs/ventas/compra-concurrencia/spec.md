@@ -29,6 +29,10 @@ Ventas SHALL recibir por un endpoint interno el inventario de un evento publicad
 - **WHEN** eventos envía un inventario con otro contenido para un evento que ya tuvo alguna reserva, aunque esté cancelada o vencida
 - **THEN** ventas responde 409 y no modifica los tickets ni la fecha de inicio
 
+#### Scenario: Inventario con precio o fecha inválidos
+- **WHEN** eventos envía un inventario con un precio que no es un número, es negativo o tiene más de dos decimales, o con una fecha de inicio sin zona horaria
+- **THEN** ventas responde 422 y no crea ni modifica nada
+
 #### Scenario: Endpoint interno inaccesible desde afuera
 - **WHEN** un cliente intenta llamar al endpoint interno de inventario a través del gateway
 - **THEN** el gateway no lo expone y responde 404

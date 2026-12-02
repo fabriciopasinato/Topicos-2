@@ -164,3 +164,10 @@ def test_inventario_rechazado_por_ventas_responde_409_y_sigue_en_borrador(client
     r = _publicar(client, evento_con_zonas)
     assert r.status_code == 409
     assert client.get(f"/eventos/{evento_con_zonas['id']}", headers=OWNER).json()["estado"] == "borrador"
+
+
+def test_el_rechazo_del_inventario_queda_en_el_log(client, evento_con_zonas, ventas, caplog):
+    ventas.rechaza_inventario = True
+    with caplog.at_level("WARNING"):
+        _publicar(client, evento_con_zonas)
+    assert any("inventario" in m.getMessage() and str(evento_con_zonas["id"]) in m.getMessage() for m in caplog.records)
