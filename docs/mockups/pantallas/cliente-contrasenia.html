@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cambiar contraseña · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+</head>
+<body data-rol="cliente" data-actual="perfil" data-titulo="Cliente · Cambiar contraseña (/perfil/contrasenia · CambiarContrasenia.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Contraseña actual incorrecta · la sesión sigue abierta</div>
+  <form class="panel angosta pila">
+    <a href="cliente-perfil.html" class="chico">← Volver a mi perfil</a>
+    <h1>Cambiar contraseña</h1>
+    <label class="campo con-error"><span>Contraseña actual</span><input type="password" value="no-es-la-actual"><span class="error">La contraseña actual no es correcta.</span></label>
+    <label class="campo"><span>Contraseña nueva</span><input type="password" value="jirafa-violeta-77"><span class="ayuda">Entre 10 y 128 caracteres. Que no sea común ni tu email.</span></label>
+    <label class="campo"><span>Repetir contraseña nueva</span><input type="password" value="jirafa-violeta-77"></label>
+    <a class="btn prim ancho">Cambiar contraseña</a>
+  </form>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Cambio exitoso</div>
+  <form class="panel angosta pila">
+    <h2>Cambiar contraseña</h2>
+    <div class="mensaje exito">Contraseña actualizada. Se cerraron tus otras sesiones.</div>
+    <label class="campo"><span>Contraseña actual</span><input type="password"></label>
+    <label class="campo"><span>Contraseña nueva</span><input type="password"></label>
+    <label class="campo"><span>Repetir contraseña nueva</span><input type="password"></label>
+    <a class="btn des ancho">Cambiar contraseña</a>
+  </form>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

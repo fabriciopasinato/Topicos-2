@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evento · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .cabecera-evento { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; }
+  .cabecera-evento .afiche { border-radius: var(--radio-l); }
+  .bloque-fecha { display: flex; gap: 14px; align-items: center; }
+  .bloque-fecha .dia { width: 64px; height: 68px; border-radius: 14px; background: var(--tinta); color: var(--crema); text-align: center; font: 800 28px/1 var(--f-titulo); padding-top: 10px; flex: none; }
+  .bloque-fecha .dia small { display: block; font: 700 11px/1 var(--f-texto); letter-spacing: .1em; color: var(--lima); margin-top: 5px; }
+  .mapa { display: grid; gap: 18px; }
+  .sector h3 { margin-bottom: 10px; }
+  @media (max-width: 720px) { .cabecera-evento { grid-template-columns: 1fr; gap: 18px; } }
+</style>
+</head>
+<body data-rol="cliente" data-actual="cartelera" data-titulo="Público · Detalle del evento (/eventos/:id · Evento.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Evento publicado · cliente eligiendo entradas</div>
+  <div class="pila-l">
+    <div class="cabecera-evento">
+      <div class="afiche a1"><div class="franjas"></div><span class="chip">Recital</span></div>
+      <div class="pila">
+        <a href="publico-cartelera.html" class="chico">← Volver a la cartelera</a>
+        <h1>Marea Alta en vivo</h1>
+        <div class="bloque-fecha"><div class="dia">14<small>MAR</small></div>
+          <div><b>Sábado 14 de marzo de 2027 · 21:00 h</b><br><span class="secundario">Anfiteatro Laguna Azul · La Plata</span></div></div>
+        <p class="secundario">Presentación del disco «Marejada». Apertura de puertas a las 19:30 h.</p>
+        <dl class="datos chico"><dt>Organiza</dt><dd>Producciones Faro</dd><dt>Participan</dt><dd>Marea Alta, Dúo Aurora</dd></dl>
+      </div>
+    </div>
+
+    <div class="con-lateral">
+      <div class="panel mapa">
+        <div class="entre"><h2>Elegí tu entrada</h2><span class="secundario chico">Hasta 10 entradas por reserva</span></div>
+        <div class="sector">
+          <h3>Platea</h3>
+          <div class="zona-op activa"><div><b>Platea A</b> <span class="chip neutro">Numerada</span><br><span class="secundario chico">58 de 72 libres</span></div><span class="dato">$ 45.000</span></div>
+          <div style="margin-top:18px">
+            <div class="escenario">Escenario</div>
+            <div class="asientos">
+              <div class="fila-a"><b>A</b><i class="asiento ocupado"></i><i class="asiento ocupado"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento ocupado"></i><i class="asiento ocupado"></i><i class="asiento hueco"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento ocupado"></i><i class="asiento"></i><i class="asiento"></i></div>
+              <div class="fila-a"><b>B</b><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento elegido"></i><i class="asiento elegido"></i><i class="asiento"></i><i class="asiento hueco"></i><i class="asiento"></i><i class="asiento ocupado"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i></div>
+              <div class="fila-a"><b>C</b><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento hueco"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento ocupado"></i><i class="asiento ocupado"></i></div>
+              <div class="fila-a"><b>D</b><i class="asiento"></i><i class="asiento ocupado"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento hueco"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i></div>
+              <div class="fila-a"><b>E</b><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento hueco"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i></div>
+              <div class="fila-a"><b>F</b><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento hueco"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i><i class="asiento"></i></div>
+            </div>
+            <div class="leyenda" style="margin-top:14px;justify-content:center"><span><i class="asiento"></i>Libre</span><span><i class="asiento elegido"></i>Elegido</span><span><i class="asiento ocupado"></i>Ocupado</span></div>
+          </div>
+        </div>
+        <hr class="separador">
+        <div class="sector">
+          <h3>Campo</h3>
+          <div class="zona-op"><div><b>Campo</b> <span class="chip neutro">General</span><br><span class="secundario chico">612 de 800 libres · de pie</span></div>
+            <div class="fila"><span class="dato">$ 32.000</span><span class="contador"><button>−</button><b>0</b><button>+</button></span></div></div>
+        </div>
+      </div>
+
+      <aside class="panel pila">
+        <h3>Tu selección</h3>
+        <div>
+          <div class="resumen-fila"><span>Platea A · Fila B · Asiento 4</span><span class="dato">$ 45.000</span></div>
+          <div class="resumen-fila"><span>Platea A · Fila B · Asiento 5</span><span class="dato">$ 45.000</span></div>
+        </div>
+        <div class="total"><span>Total</span><b>$ 90.000</b></div>
+        <a href="cliente-reserva.html" class="btn prim ancho">Reservar 2 entradas</a>
+        <p class="secundario chico">Las entradas quedan reservadas a tu nombre durante 5 minutos para que completes el pago.</p>
+      </aside>
+    </div>
+  </div>
+  <div class="barra-accion"><div><span class="secundario chico">2 entradas</span><br><b class="dato">$ 90.000</b></div><a href="cliente-reserva.html" class="btn prim">Reservar</a></div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Sin sesión · visitante</div>
+  <div class="panel entre">
+    <div><h3>¿Querés estas entradas?</h3><p class="secundario">Ingresá para reservar. Si no tenés cuenta, registrarte lleva un minuto.</p></div>
+    <div class="fila"><a href="publico-login.html" class="btn prim">Ingresar</a><a href="publico-registro.html" class="btn sec">Registrarme</a></div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Evento cancelado</div>
+  <div class="cabecera-evento">
+    <div class="afiche a1 gris"><div class="franjas"></div></div>
+    <div class="pila">
+      <span class="chip error" style="align-self:flex-start">Cancelado</span>
+      <h2>Dúo Aurora acústico</h2>
+      <p class="secundario">Sábado 20 de febrero de 2027 · Sala Nébula</p>
+      <div class="mensaje error">Este evento fue cancelado. Si compraste entradas, podés pedir la devolución desde <a href="cliente-compras.html">Mis compras</a>.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

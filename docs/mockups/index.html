@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockups de pantallas · Tik-quet</title>
+<link rel="stylesheet" href="css/tikquet.css">
+<style>
+  .portada { background: var(--tinta); color: var(--crema); position: relative; overflow: hidden; }
+  .portada .contenedor { padding-top: 56px; padding-bottom: 56px; position: relative; z-index: 1; display: grid; gap: 16px; }
+  .portada img { width: 220px; }
+  .portada p { color: var(--bruma); max-width: 640px; font-size: 18px; line-height: 26px; }
+  .portada::after { content: ""; position: absolute; right: -60px; top: -80px; width: 380px; height: 380px; border-radius: 50%;
+    background: var(--violeta); box-shadow: 0 0 0 50px rgba(198, 244, 50, .12); }
+  .rol { display: grid; gap: 16px; }
+  .rol-cab { display: flex; align-items: baseline; gap: 12px; }
+  .pantallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+  .pantalla { background: var(--blanco); border-radius: var(--radio-l); overflow: hidden; box-shadow: var(--sombra-suave); text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+  .pantalla img { aspect-ratio: 16 / 10; width: 100%; object-fit: cover; object-position: top; background: var(--arena); border-bottom: 1px solid var(--arena); }
+  .pantalla div { padding: 14px 16px 16px; display: grid; gap: 2px; }
+  .pantalla b { font: 700 17px/22px var(--f-titulo); }
+  .pantalla span { font: 400 12px/16px var(--f-dato); color: var(--humo); }
+  .pantalla:hover { box-shadow: var(--sombra); }
+  .flujos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .flujo { font-size: 14px; line-height: 22px; }
+  .flujo a { font-weight: 500; }
+  .tabla td:nth-child(n+3) { font-family: var(--f-dato); font-size: 13px; }
+  @media (max-width: 720px) { .flujos { grid-template-columns: 1fr; } .tabla { display: block; overflow-x: auto; } }
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <div class="contenedor">
+    <img src="../marca/logo/tikquet-logo-horizontal-fondo-oscuro.svg" alt="Tik-quet">
+    <span class="chip" style="justify-self:start">Etapa I · Mockups</span>
+    <h1 class="display">Mockups de pantallas</h1>
+    <p>Todas las pantallas de la ticketera con la marca Tik-quet, por rol. Cada una se adapta a escritorio y celular: achicá la ventana para ver la versión celular. Datos, eventos y códigos ficticios.</p>
+    <div class="fila"><a class="btn prim" href="pantallas/publico-cartelera.html">Empezar por la cartelera</a><a class="btn sec" style="color:var(--crema);box-shadow:inset 0 0 0 2px var(--crema)" href="mockups-tik-quet.pdf">Ver el PDF</a></div>
+  </div>
+</header>
+
+<main class="contenedor pagina pila-l">
+
+  <section class="pila">
+    <h2>Flujos para recorrer</h2>
+    <div class="flujos">
+      <div class="panel flujo"><span class="etiqueta">Comprar entradas</span><br><a href="pantallas/publico-cartelera.html">Cartelera</a> → <a href="pantallas/publico-evento.html">Evento</a> → <a href="pantallas/cliente-reserva.html">Reserva y pago</a> → <a href="pantallas/cliente-compras.html">Mis compras</a></div>
+      <div class="panel flujo"><span class="etiqueta">Crear y publicar un evento</span><br><a href="pantallas/owner-mis-eventos.html">Mis eventos</a> → <a href="pantallas/owner-evento-form.html">Nuevo evento</a> → <a href="pantallas/owner-zonas.html">Sectores y zonas</a> → <a href="pantallas/owner-gestion.html">Gestión</a></div>
+      <div class="panel flujo"><span class="etiqueta">Cuenta</span><br><a href="pantallas/publico-registro.html">Registro</a> → <a href="pantallas/publico-login.html">Ingresar</a> → <a href="pantallas/publico-olvide.html">Olvidé mi contraseña</a> → <a href="pantallas/publico-restablecer.html">Restablecer</a></div>
+      <div class="panel flujo"><span class="etiqueta">Devolver una entrada</span><br><a href="pantallas/cliente-compras.html">Mis compras</a> → <a href="pantallas/admin-devoluciones.html">Devoluciones (admin)</a></div>
+    </div>
+  </section>
+
+  <section class="rol">
+    <div class="rol-cab"><h2>Público</h2><span class="secundario chico">sin sesión</span></div>
+    <div class="pantallas">
+      <a class="pantalla" href="pantallas/publico-cartelera.html"><img src="img/miniaturas/publico-cartelera.jpg" alt=""><div><b>Cartelera</b><span>/ · Cartelera.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/publico-evento.html"><img src="img/miniaturas/publico-evento.jpg" alt=""><div><b>Detalle del evento</b><span>/eventos/:id · Evento.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/publico-login.html"><img src="img/miniaturas/publico-login.jpg" alt=""><div><b>Ingresar</b><span>/login · Login.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/publico-registro.html"><img src="img/miniaturas/publico-registro.jpg" alt=""><div><b>Registro y verificación</b><span>/registro · Registro.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/publico-olvide.html"><img src="img/miniaturas/publico-olvide.jpg" alt=""><div><b>Olvidé mi contraseña</b><span>/olvide · Olvide.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/publico-restablecer.html"><img src="img/miniaturas/publico-restablecer.jpg" alt=""><div><b>Restablecer contraseña</b><span>/restablecer · Restablecer.jsx</span></div></a>
+    </div>
+  </section>
+
+  <section class="rol">
+    <div class="rol-cab"><h2>Cliente</h2></div>
+    <div class="pantallas">
+      <a class="pantalla" href="pantallas/cliente-reserva.html"><img src="img/miniaturas/cliente-reserva.jpg" alt=""><div><b>Reserva y pago</b><span>/reservas/:id · Reserva.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/cliente-compras.html"><img src="img/miniaturas/cliente-compras.jpg" alt=""><div><b>Mis compras y devoluciones</b><span>/compras · Compras.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/cliente-perfil.html"><img src="img/miniaturas/cliente-perfil.jpg" alt=""><div><b>Mi perfil</b><span>/perfil · Perfil.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/cliente-contrasenia.html"><img src="img/miniaturas/cliente-contrasenia.jpg" alt=""><div><b>Cambiar contraseña</b><span>/perfil/contrasenia</span></div></a>
+    </div>
+  </section>
+
+  <section class="rol">
+    <div class="rol-cab"><h2>Event owner</h2></div>
+    <div class="pantallas">
+      <a class="pantalla" href="pantallas/owner-mis-eventos.html"><img src="img/miniaturas/owner-mis-eventos.jpg" alt=""><div><b>Mis eventos</b><span>/owner · MisEventos.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/owner-evento-form.html"><img src="img/miniaturas/owner-evento-form.jpg" alt=""><div><b>Crear y editar evento</b><span>/owner/eventos/nuevo</span></div></a>
+      <a class="pantalla" href="pantallas/owner-zonas.html"><img src="img/miniaturas/owner-zonas.jpg" alt=""><div><b>Sectores y zonas</b><span>/owner/eventos/:id · Zonas.jsx</span></div></a>
+      <a class="pantalla" href="pantallas/owner-gestion.html"><img src="img/miniaturas/owner-gestion.jpg" alt=""><div><b>Gestión del evento</b><span>/owner/eventos/:id</span></div></a>
+    </div>
+  </section>
+
+  <section class="rol">
+    <div class="rol-cab"><h2>Administrador</h2></div>
+    <div class="pantallas">
+      <a class="pantalla" href="pantallas/admin-cuentas.html"><img src="img/miniaturas/admin-cuentas.jpg" alt=""><div><b>Cuentas</b><span>/admin/usuarios</span></div></a>
+      <a class="pantalla" href="pantallas/admin-cuenta.html"><img src="img/miniaturas/admin-cuenta.jpg" alt=""><div><b>Detalle de una cuenta</b><span>/admin/usuarios/:id</span></div></a>
+      <a class="pantalla" href="pantallas/admin-event-owners.html"><img src="img/miniaturas/admin-event-owners.jpg" alt=""><div><b>Alta de organizador</b><span>/admin/event-owners</span></div></a>
+      <a class="pantalla" href="pantallas/admin-devoluciones.html"><img src="img/miniaturas/admin-devoluciones.jpg" alt=""><div><b>Devoluciones</b><span>/admin/devoluciones</span></div></a>
+    </div>
+  </section>
+
+  <section class="pila">
+    <h2>Correspondencia con el frontend</h2>
+    <p class="secundario">Qué archivo de <code>frontend/src/pages/</code> implementa cada pantalla, para cuando se aplique la marca a la app.</p>
+    <table class="tabla">
+      <tr><th>Rol</th><th>Pantalla</th><th>Ruta</th><th>Componente React</th><th>Mockup</th></tr>
+      <tr><td>Público</td><td>Cartelera</td><td>/</td><td>Cartelera.jsx</td><td>publico-cartelera.html</td></tr>
+      <tr><td>Público</td><td>Detalle del evento</td><td>/eventos/:id</td><td>Evento.jsx</td><td>publico-evento.html</td></tr>
+      <tr><td>Público</td><td>Ingresar</td><td>/login</td><td>Login.jsx</td><td>publico-login.html</td></tr>
+      <tr><td>Público</td><td>Registro y verificación</td><td>/registro · /verificar</td><td>Registro.jsx · Verificar.jsx</td><td>publico-registro.html</td></tr>
+      <tr><td>Público</td><td>Olvidé mi contraseña</td><td>/olvide</td><td>Olvide.jsx</td><td>publico-olvide.html</td></tr>
+      <tr><td>Público</td><td>Restablecer contraseña</td><td>/restablecer</td><td>Restablecer.jsx</td><td>publico-restablecer.html</td></tr>
+      <tr><td>Cliente</td><td>Reserva y pago</td><td>/reservas/:id</td><td>Reserva.jsx</td><td>cliente-reserva.html</td></tr>
+      <tr><td>Cliente</td><td>Mis compras y devoluciones</td><td>/compras</td><td>Compras.jsx</td><td>cliente-compras.html</td></tr>
+      <tr><td>Cliente</td><td>Mi perfil</td><td>/perfil</td><td>Perfil.jsx</td><td>cliente-perfil.html</td></tr>
+      <tr><td>Cliente</td><td>Cambiar contraseña</td><td>/perfil/contrasenia</td><td>CambiarContrasenia.jsx</td><td>cliente-contrasenia.html</td></tr>
+      <tr><td>Event owner</td><td>Mis eventos</td><td>/owner</td><td>owner/MisEventos.jsx</td><td>owner-mis-eventos.html</td></tr>
+      <tr><td>Event owner</td><td>Crear y editar evento</td><td>/owner/eventos/nuevo</td><td>owner/NuevoEvento.jsx · FormularioEvento.jsx</td><td>owner-evento-form.html</td></tr>
+      <tr><td>Event owner</td><td>Sectores y zonas</td><td>/owner/eventos/:id</td><td>owner/Zonas.jsx</td><td>owner-zonas.html</td></tr>
+      <tr><td>Event owner</td><td>Gestión del evento</td><td>/owner/eventos/:id</td><td>owner/GestionEvento.jsx</td><td>owner-gestion.html</td></tr>
+      <tr><td>Administrador</td><td>Cuentas</td><td>/admin/usuarios</td><td>admin/AdminUsuarios.jsx</td><td>admin-cuentas.html</td></tr>
+      <tr><td>Administrador</td><td>Detalle de una cuenta</td><td>/admin/usuarios/:id</td><td>admin/AdminUsuario.jsx</td><td>admin-cuenta.html</td></tr>
+      <tr><td>Administrador</td><td>Alta de organizador</td><td>/admin/event-owners</td><td>admin/AdminEventOwners.jsx</td><td>admin-event-owners.html</td></tr>
+      <tr><td>Administrador</td><td>Devoluciones</td><td>/admin/devoluciones</td><td>AdminDevoluciones.jsx</td><td>admin-devoluciones.html</td></tr>
+    </table>
+  </section>
+
+  <section class="pila">
+    <h2>Referencia</h2>
+    <p><a href="pantallas/_componentes.html">Componentes de la marca</a> (botones, campos, tarjeta, entrada) · <a href="../marca/manual-de-marca-tik-quet.pdf">Manual de marca</a></p>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* Pantallas de acceso (ingresar, registro, recuperar): marca a la izquierda, formulario a la derecha. */
+.acceso { display: grid; grid-template-columns: 1fr 1fr; background: var(--blanco); border-radius: 24px; overflow: hidden; box-shadow: var(--sombra); min-height: 560px; }
+.acceso-marca { background: var(--tinta); color: var(--crema); padding: 48px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; position: relative; overflow: hidden; }
+.acceso-marca img { position: absolute; top: 48px; left: 48px; width: 88px; }
+.acceso-marca::after { content: ""; position: absolute; right: -90px; top: 60px; width: 300px; height: 300px; border-radius: 50%; background: var(--violeta); box-shadow: 0 0 0 40px rgba(198, 244, 50, .14); }
+.acceso-marca > * { position: relative; z-index: 1; }
+.acceso-marca p:last-child { color: var(--bruma); font-size: 18px; }
+.acceso-form { width: 100%; max-width: 420px; padding: 48px 40px; align-self: center; justify-self: center; }
+.acceso-form.panel { padding: 32px; }
+.acceso.ancho { grid-template-columns: 380px 1fr; }
+.acceso.ancho .acceso-form { max-width: 640px; }
+@media (max-width: 720px) {
+  .acceso, .acceso.ancho { grid-template-columns: 1fr; border-radius: 18px; min-height: 0; }
+  .acceso-marca { display: none; }
+  .acceso-form { padding: 24px 18px; }
+  .acceso-form.panel { padding: 20px; }
+}

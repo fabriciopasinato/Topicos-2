@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Tik-quet">
+  <title>Tik-quet</title>
+  <rect width="32" height="32" rx="7" fill="#1A1423"/>
+  <g transform="translate(2.24,5.925714285714285) scale(0.24571428571428572) translate(56,41) rotate(-10) translate(-50,-32)">
+    <path d="M12,0 H88 A12,12 0 0 1 100,12 V22 A10,10 0 0 0 100,42 V52 A12,12 0 0 1 88,64 H12 A12,12 0 0 1 0,52 V42 A10,10 0 0 0 0,22 V12 A12,12 0 0 1 12,0 Z M25.598,36.664 L39.598,49.664 A5.0,5.0 0 0 0 46.471,49.599 L74.471,22.599 A5.0,5.0 0 0 0 67.529,15.401 L42.935,39.117 L32.402,29.336 A5.0,5.0 0 0 0 25.598,36.664 Z" fill="#FF5A1F" fill-rule="evenodd"/>
+  </g>
+</svg>

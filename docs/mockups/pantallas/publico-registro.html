@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<link rel="stylesheet" href="../css/acceso.css">
+</head>
+<body data-rol="publico" data-actual="login" data-titulo="Público · Registro (/registro · Registro.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Formulario con errores de campo</div>
+  <div class="acceso ancho">
+    <div class="acceso-marca"><img src="../../marca/logo/tikquet-isotipo.svg" alt=""><p class="display">Creá tu cuenta.</p><p>Y tené tus entradas a un tik.</p></div>
+    <form class="acceso-form pila">
+      <h1>Registrarme</h1>
+      <fieldset class="pila">
+        <legend>Tus datos</legend>
+        <div class="campos-2">
+          <label class="campo"><span>Nombre</span><input value="Ana"></label>
+          <label class="campo"><span>Apellido</span><input value="Pérez"></label>
+          <label class="campo con-error"><span>DNI</span><input value="3012345"><span class="error">El DNI ya está registrado.</span></label>
+          <label class="campo"><span>Fecha de nacimiento</span><input value="17/05/1990"></label>
+          <label class="campo"><span>Teléfono</span><input value="221 555 1234"></label>
+          <label class="campo"><span>Email</span><input value="ana.perez@example.com"></label>
+        </div>
+      </fieldset>
+      <fieldset class="pila">
+        <legend>Dirección</legend>
+        <div class="campos-3">
+          <label class="campo"><span>Calle</span><input value="Calle 7"></label>
+          <label class="campo"><span>Número</span><input value="1234"></label>
+          <label class="campo"><span>Piso / depto</span><input placeholder="Opcional"></label>
+        </div>
+        <div class="campos-3">
+          <label class="campo"><span>Localidad</span><input value="La Plata"></label>
+          <label class="campo"><span>Provincia</span><select><option>Buenos Aires</option></select></label>
+          <label class="campo con-error"><span>Código postal</span><input value="19"><span class="error">Formato inválido.</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="pila">
+        <legend>Contraseña</legend>
+        <div class="campos-2">
+          <label class="campo"><span>Contraseña</span><input type="password" value="tortuga-azul-42"><span class="ayuda">Entre 10 y 128 caracteres. Que no sea común ni tu email.</span></label>
+          <label class="campo con-error"><span>Repetir contraseña</span><input type="password" value="tortuga-azul"><span class="error">Las contraseñas no coinciden.</span></label>
+        </div>
+      </fieldset>
+      <a class="btn prim ancho">Crear cuenta</a>
+      <p class="chico secundario">¿Ya tenés cuenta? <a href="publico-login.html">Ingresá</a></p>
+    </form>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Cuenta creada · falta verificar el email</div>
+  <div class="panel angosta pila" style="text-align:center">
+    <img src="../../marca/logo/tikquet-isotipo.svg" alt="" style="width:64px;margin:0 auto">
+    <h2>¡Revisá tu email!</h2>
+    <p class="secundario">Te mandamos un link a <b>ana.perez@example.com</b> para verificar tu cuenta. Vence en 24 horas.</p>
+    <a href="publico-login.html" class="btn sec">Ir a ingresar</a>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Link de verificación (/verificar · Verificar.jsx)</div>
+  <div class="grilla-2">
+    <div class="panel pila" style="text-align:center"><span class="chip exito" style="margin:0 auto">Listo</span><h2>¡Cuenta verificada!</h2><p class="secundario">Ya podés ingresar con tu email y contraseña.</p><a href="publico-login.html" class="btn prim">Ingresar</a></div>
+    <div class="panel pila" style="text-align:center"><span class="chip error" style="margin:0 auto">Link vencido</span><h2>El link no es válido</h2><p class="secundario">Venció o ya se usó. Pedí otro desde el ingreso.</p><a href="publico-login.html" class="btn sec">Volver a ingresar</a></div>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

@@ -196,6 +196,15 @@ Los tests del frontend simulan la API con MSW, así que no necesitan el backend.
 
 `.github/workflows/tests.yml` corre todos los tests (backend y frontend) y valida el `docker-compose.yml` en cada pull request. El PR tiene que estar en verde para mergear.
 
+## Marca y mockups
+
+La ticketera se llama **Tik-quet**. Todo lo visual está en `docs/`:
+
+- [`docs/marca/`](docs/marca/): [manual de marca](docs/marca/manual-de-marca-tik-quet.pdf) (logo, colores, tipografía y aplicaciones) y los SVG del logo.
+- [`docs/mockups/`](docs/mockups/): prototipo navegable de todas las pantallas por rol, en escritorio y celular, y el [PDF de mockups](docs/mockups/mockups-tik-quet.pdf). Se abre con `docs/mockups/index.html`. Cómo verlo y regenerarlo, en su [README](docs/mockups/README.md).
+
+Los mockups son documentación de diseño: el frontend todavía no tiene la marca aplicada.
+
 ## Flujo de trabajo
 
 - `main`: versión estable. `dev`: integración.

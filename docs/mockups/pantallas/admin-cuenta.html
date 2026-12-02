@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalle de cuenta · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .detalle { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
+  .confirma { border: 2px solid var(--error); border-radius: var(--radio-m); padding: 14px; display: grid; gap: 10px; background: #FFF7F7; }
+  @media (max-width: 720px) { .detalle { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-rol="admin" data-actual="cuentas" data-titulo="Administrador · Detalle de una cuenta (/admin/usuarios/:id · AdminUsuario.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Cuenta bloqueada por intentos · confirmando el restablecimiento</div>
+  <div class="pila-l">
+    <div class="pila"><a href="admin-cuentas.html" class="chico">← Volver al listado</a>
+      <div class="fila"><h1>jperez@example.com</h1><span class="chip error">Bloqueada</span></div></div>
+    <div class="detalle">
+      <div class="panel">
+        <dl class="datos">
+          <dt>Nombre</dt><dd>Julián Pérez</dd>
+          <dt>DNI</dt><dd class="dato">28.904.117</dd>
+          <dt>Rol</dt><dd>cliente</dd>
+          <dt>Estado</dt><dd>Bloqueada · <span class="secundario">Bloqueada por intentos fallidos</span></dd>
+          <dt>Intentos fallidos</dt><dd class="dato">5</dd>
+          <dt>Dirección</dt><dd>Calle 50 Nº 812, La Plata, Buenos Aires (1900)</dd>
+          <dt>Teléfono</dt><dd class="dato">221 555 7781</dd>
+          <dt>Creada</dt><dd>12/10/2026 18:22</dd>
+          <dt>Última modificación</dt><dd>28/11/2026 23:41</dd>
+          <dt>Último ingreso</dt><dd>27/11/2026 20:05</dd>
+        </dl>
+      </div>
+      <aside class="panel pila">
+        <h3>Restablecer contraseña</h3>
+        <p class="secundario chico">La cuenta queda bloqueada, se cierran sus sesiones y el usuario recibe un email para crear una contraseña nueva. Vos no ves ni elegís la contraseña.</p>
+        <div class="confirma">
+          <p class="chico"><b>¿Restablecer la contraseña de jperez@example.com?</b></p>
+          <div class="fila"><a class="btn pel chico">Sí, restablecer</a><a class="btn ter chico">Cancelar</a></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Restablecimiento hecho</div>
+  <div class="panel pila media">
+    <div class="fila"><h2>ana.perez@example.com</h2><span class="chip error">Bloqueada</span></div>
+    <div class="mensaje exito">Listo: se cerraron sus sesiones y le enviamos un email para crear una contraseña nueva.</div>
+    <dl class="datos chico"><dt>Estado</dt><dd>Bloqueada · <span class="secundario">Contraseña restablecida por un administrador</span></dd></dl>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Cuenta inexistente</div>
+  <div class="panel media"><div class="mensaje error">La cuenta no existe.</div></div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

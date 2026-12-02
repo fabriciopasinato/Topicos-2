@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sectores y zonas · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .sectores { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+  .sector-caja h3 { display: flex; align-items: center; gap: 10px; }
+  .zona-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--arena); flex-wrap: wrap; }
+  .zona-item:first-of-type { border-top: 0; }
+  @media (max-width: 720px) { .sectores { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-rol="owner" data-actual="eventos" data-titulo="Event owner · Sectores y zonas (/owner/eventos/:id · Zonas.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Borrador · cargando zonas</div>
+  <div class="pila-l">
+    <div class="pila"><a href="owner-mis-eventos.html" class="chico">← Mis eventos</a>
+      <div class="fila"><h1>Noche de Jazz</h1><span class="chip neutro">Borrador</span></div>
+      <p class="secundario">Sáb 10/4/2027 · 21:00 · Centro de Convenciones Ribera</p></div>
+
+    <div class="sectores">
+      <div class="pila">
+        <h2>Sectores y zonas</h2>
+        <div class="panel sector-caja">
+          <h3>Platea <span class="secundario chico">2 zonas</span></h3>
+          <div class="zona-item"><div><b>Platea baja</b> <span class="chip neutro">Numerada</span><br><span class="secundario chico">Filas A, B, C, D · 12 asientos por fila · 48 lugares</span></div><div class="fila"><span class="dato">$ 30.000</span><a class="btn ter chico">Borrar</a></div></div>
+          <div class="zona-item"><div><b>Pullman</b> <span class="chip neutro">Numerada</span><br><span class="secundario chico">Filas E, F · 12 asientos por fila · 24 lugares</span></div><div class="fila"><span class="dato">$ 18.000</span><a class="btn ter chico">Borrar</a></div></div>
+        </div>
+        <div class="panel sector-caja">
+          <h3>General <span class="secundario chico">1 zona</span></h3>
+          <div class="zona-item"><div><b>De pie</b> <span class="chip neutro">General</span><br><span class="secundario chico">Capacidad 150</span></div><div class="fila"><span class="dato">$ 12.000</span><a class="btn ter chico">Borrar</a></div></div>
+        </div>
+        <div class="panel fila">
+          <label class="campo" style="flex:1;min-width:200px"><span>Nuevo sector</span><input placeholder="Ej.: Palcos"></label>
+          <a class="btn sec" style="align-self:flex-end">Agregar sector</a>
+        </div>
+      </div>
+
+      <aside class="panel pila">
+        <h3>Agregar zona a «Platea»</h3>
+        <label class="campo"><span>Nombre de la zona</span><input value="Palco central"></label>
+        <label class="campo"><span>Tipo de zona</span><select><option>Numerada</option></select></label>
+        <label class="campo"><span>Precio</span><input value="38000"></label>
+        <label class="campo"><span>Filas (separadas por coma)</span><input value="P1, P2"></label>
+        <label class="campo"><span>Asientos por fila</span><input value="6"></label>
+        <p class="secundario chico">Para una zona general se pide la capacidad en lugar de filas y asientos.</p>
+        <a class="btn prim ancho">Agregar zona</a>
+        <hr class="separador">
+        <a href="owner-gestion.html" class="btn sec ancho">Listo, ir a publicar</a>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Evento publicado · zonas de solo lectura</div>
+  <div class="panel sector-caja media">
+    <h3>Platea <span class="chip exito">Publicado</span></h3>
+    <div class="zona-item"><div><b>Platea A</b> <span class="chip neutro">Numerada</span><br><span class="secundario chico">Filas A a F · 12 asientos por fila</span></div><span class="dato">$ 45.000</span></div>
+    <p class="secundario chico">Con el evento publicado las zonas ya no se modifican, porque hay entradas a la venta.</p>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>
