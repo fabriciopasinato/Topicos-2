@@ -44,11 +44,11 @@ def test_inventario_sin_fecha_se_recibe_como_antes(client, db_session):
     assert _fecha_guardada(db_session) is None
 
 
-def test_inventario_reenviado_no_cambia_la_fecha(client, db_session):
+def test_inventario_reenviado_con_otra_fecha_sin_reservas_actualiza_la_fecha(client, db_session):
     client.post("/internal/inventario", json={**inventario(), "fecha_inicio": "2026-12-20T21:00:00+00:00"})
     r = client.post("/internal/inventario", json={**inventario(), "fecha_inicio": "2027-01-03T21:00:00+00:00"})
-    assert r.json()["creado"] is False
-    assert _fecha_guardada(db_session).isoformat() == "2026-12-20T21:00:00+00:00"
+    assert r.status_code == 200
+    assert _fecha_guardada(db_session).isoformat() == "2027-01-03T21:00:00+00:00"
     assert db_session.scalar(text("SELECT count(*) FROM tickets")) == 40
 
 
@@ -89,3 +89,27 @@ def test_la_ruta_interna_no_esta_bajo_el_prefijo_publico(client):
     # El gateway solo reenvia /api/ventas/* -> /ventas/*; el inventario vive en
     # /internal/*, fuera de ese prefijo (ver gateway/tests/test_proxy.py).
     assert client.post("/ventas/internal/inventario", json=inventario()).status_code in (404, 405)
+
+
+def test_inventario_reenviado_con_otro_contenido_no_se_ignora_en_silencio(client, db_session):
+    client.post("/internal/inventario", json=inventario())
+    corregido = inventario()
+    corregido["zonas"][1]["precio"] = "1200.00"
+
+    r = client.post("/internal/inventario", json=corregido)
+
+    precio_guardado = db_session.scalar(text("SELECT DISTINCT precio FROM tickets WHERE tipo_zona = 'general'"))
+    assert r.status_code == 409 or float(precio_guardado) == 1200.0
+
+
+def test_inventario_distinto_con_reservas_responde_409_y_no_toca_los_tickets(con_inventario, db_session):
+    assert reservar(con_inventario, asientos=["A-1"]).status_code == 201
+    corregido = inventario()
+    corregido["zonas"][1]["precio"] = "1200.00"
+
+    r = con_inventario.post("/internal/inventario", json=corregido)
+
+    assert r.status_code == 409
+    precios = dict(db_session.execute(text("SELECT DISTINCT tipo_zona, precio FROM tickets")).all())
+    assert float(precios["general"]) == 800.0
+    assert db_session.scalar(text("SELECT count(*) FROM tickets WHERE estado = 'reservado'")) == 1

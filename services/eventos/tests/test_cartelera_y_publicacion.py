@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 from sqlalchemy import text
 
-from app.cliente_ventas import VentasNoDisponible, get_cliente_ventas
+from app.cliente_ventas import InventarioRechazado, VentasNoDisponible, get_cliente_ventas
 from app.main import app
 from tests.helpers import datos_evento
 
@@ -19,10 +19,13 @@ class VentasFalso:
     def __init__(self):
         self.recibidos: list[dict] = []
         self.caido = False
+        self.rechaza_inventario = False
 
     def enviar_inventario(self, inventario: dict) -> None:
         if self.caido:
             raise VentasNoDisponible("timeout")
+        if self.rechaza_inventario:
+            raise InventarioRechazado()
         self.recibidos.append(inventario)
 
 
@@ -154,3 +157,10 @@ def test_zonas_publicadas_no_se_pueden_modificar(client, evento_con_zonas, venta
 
 def test_cliente_no_puede_publicar(client, evento_con_zonas, ventas):
     assert client.post(f"/eventos/{evento_con_zonas['id']}/publicar", headers=CLIENTE).status_code == 403
+
+
+def test_inventario_rechazado_por_ventas_responde_409_y_sigue_en_borrador(client, evento_con_zonas, ventas):
+    ventas.rechaza_inventario = True
+    r = _publicar(client, evento_con_zonas)
+    assert r.status_code == 409
+    assert client.get(f"/eventos/{evento_con_zonas['id']}", headers=OWNER).json()["estado"] == "borrador"

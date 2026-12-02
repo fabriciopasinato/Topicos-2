@@ -154,7 +154,10 @@ def _reserva_out(session: Session, reserva) -> ReservaOut:
 
 @router.post("/internal/inventario")
 def recibir_inventario(datos: InventarioIn, session: Session = Depends(get_session)):
-    creado = servicio.recibir_inventario(session, datos.model_dump())
+    try:
+        creado = servicio.recibir_inventario(session, datos.model_dump())
+    except servicio.InventarioDistinto:
+        raise HTTPException(status_code=409, detail="el evento ya tiene otro inventario con reservas")
     return {"evento_id": datos.evento_id, "creado": creado}
 
 

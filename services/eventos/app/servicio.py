@@ -9,7 +9,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
 
-from app.cliente_ventas import ClienteVentas, VentasNoDisponible
+from app.cliente_ventas import ClienteVentas, InventarioRechazado, VentasNoDisponible
 from app.identidad import Identidad
 from app.models import (
     BORRADOR, CANCELADO, FINALIZADO, GENERAL, NUMERADA, PUBLICADO, Asiento, EstadoOperacion, Evento, OperacionVentas,
@@ -353,6 +353,9 @@ def publicar(session: Session, evento_id: int, identidad: Identidad, ventas: Cli
     except VentasNoDisponible:
         session.rollback()
         raise
+    except InventarioRechazado:
+        session.rollback()
+        raise Conflicto("ventas ya tiene otro inventario de este evento con reservas: no se puede publicar con estos cambios")
 
     evento.estado = PUBLICADO
     evento.publicado_at = func.now()
