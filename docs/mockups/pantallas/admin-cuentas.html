@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentas · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .buscador { display: grid; grid-template-columns: minmax(0, 1fr) 240px auto; gap: 16px; align-items: end; }
+  .cuenta-mov { display: grid; gap: 4px; text-decoration: none; color: inherit; }
+  .tabla a { color: var(--tinta); font-weight: 500; }
+  @media (max-width: 720px) { .buscador { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-rol="admin" data-actual="cuentas" data-titulo="Administrador · Cuentas (/admin/usuarios · AdminUsuarios.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Búsqueda con resultados</div>
+  <div class="pila-l">
+    <div class="entre"><h1>Cuentas</h1><a href="admin-event-owners.html" class="btn prim">+ Alta de organizador</a></div>
+    <div class="panel buscador">
+      <label class="campo"><span>Buscar</span><input type="search" value="pérez" placeholder="Email, apellido o DNI"></label>
+      <label class="campo"><span>Estado</span><select><option>Todos</option></select></label>
+      <a class="btn sec">Buscar</a>
+    </div>
+    <div class="entre"><span class="secundario chico">3 cuenta(s)</span></div>
+
+    <table class="tabla mov-lista">
+      <tr><th>Email</th><th>Apellido y nombre</th><th>DNI</th><th>Rol</th><th>Estado</th></tr>
+      <tr><td><a href="admin-cuenta.html">ana.perez@example.com</a></td><td>Pérez, Ana</td><td class="num">30.123.456</td><td>cliente</td><td><span class="chip exito">Activa</span></td></tr>
+      <tr><td><a href="admin-cuenta.html">jperez@example.com</a></td><td>Pérez, Julián</td><td class="num">28.904.117</td><td>cliente</td><td><span class="chip error">Bloqueada</span></td></tr>
+      <tr><td><a href="admin-cuenta.html">mpereza@example.com</a></td><td>Pereza, Martina</td><td class="num">41.220.903</td><td>cliente</td><td><span class="chip aviso">Sin verificar</span></td></tr>
+    </table>
+
+    <div class="lista-mov">
+      <a class="panel cuenta-mov" href="admin-cuenta.html"><div class="entre"><b>Pérez, Ana</b><span class="chip exito">Activa</span></div><span class="chico">ana.perez@example.com</span><span class="secundario chico">DNI <span class="dato">30.123.456</span> · cliente</span></a>
+      <a class="panel cuenta-mov" href="admin-cuenta.html"><div class="entre"><b>Pérez, Julián</b><span class="chip error">Bloqueada</span></div><span class="chico">jperez@example.com</span><span class="secundario chico">DNI <span class="dato">28.904.117</span> · cliente</span></a>
+      <a class="panel cuenta-mov" href="admin-cuenta.html"><div class="entre"><b>Pereza, Martina</b><span class="chip aviso">Sin verificar</span></div><span class="chico">mpereza@example.com</span><span class="secundario chico">DNI <span class="dato">41.220.903</span> · cliente</span></a>
+    </div>
+
+    <div class="paginacion"><span>Página 1 de 1</span><span class="pag">‹</span><span class="pag actual">1</span><span class="pag">›</span></div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Listado completo paginado</div>
+  <div class="pila">
+    <table class="tabla mov-lista">
+      <tr><th>Email</th><th>Apellido y nombre</th><th>DNI</th><th>Rol</th><th>Estado</th></tr>
+      <tr><td><a href="admin-cuenta.html">admin@tik-quet.example.com</a></td><td>-</td><td class="num">-</td><td>administrador</td><td><span class="chip exito">Activa</span></td></tr>
+      <tr><td><a href="admin-cuenta.html">contacto@faro.example.com</a></td><td>-</td><td class="num">-</td><td>event_owner</td><td><span class="chip exito">Activa</span></td></tr>
+      <tr><td><a href="admin-cuenta.html">ana.perez@example.com</a></td><td>Pérez, Ana</td><td class="num">30.123.456</td><td>cliente</td><td><span class="chip exito">Activa</span></td></tr>
+      <tr><td><a href="admin-cuenta.html">lucas.romero@example.com</a></td><td>Romero, Lucas</td><td class="num">35.661.240</td><td>cliente</td><td><span class="chip exito">Activa</span></td></tr>
+    </table>
+    <div class="lista-mov">
+      <a class="panel cuenta-mov" href="admin-cuenta.html"><div class="entre"><b>admin@tik-quet.example.com</b><span class="chip exito">Activa</span></div><span class="secundario chico">administrador</span></a>
+      <a class="panel cuenta-mov" href="admin-cuenta.html"><div class="entre"><b>contacto@faro.example.com</b><span class="chip exito">Activa</span></div><span class="secundario chico">event_owner</span></a>
+    </div>
+    <div class="paginacion"><span>Página 2 de 3</span><span class="pag">‹</span><span class="pag">1</span><span class="pag actual">2</span><span class="pag">3</span><span class="pag">›</span></div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Sin resultados</div>
+  <div class="vacio"><p>No hay cuentas que coincidan con «zzz».</p></div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

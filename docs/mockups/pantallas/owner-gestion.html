@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión del evento · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .gestion { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+  .accion { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--arena); }
+  .accion:first-of-type { border-top: 0; padding-top: 0; }
+  .confirma { border: 2px solid var(--error); border-radius: var(--radio-m); padding: 14px; display: grid; gap: 10px; background: #FFF7F7; }
+  @media (max-width: 720px) { .gestion { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-rol="owner" data-actual="eventos" data-titulo="Event owner · Gestión del evento (/owner/eventos/:id · GestionEvento.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Evento publicado · reprogramar y cancelar</div>
+  <div class="pila-l">
+    <div class="pila"><a href="owner-mis-eventos.html" class="chico">← Mis eventos</a>
+      <div class="fila"><h1>Marea Alta en vivo</h1><span class="chip exito">Publicado</span></div>
+      <p class="secundario">Sáb 14/3/2027 · 21:00 · Anfiteatro Laguna Azul</p></div>
+    <div class="gestion">
+      <div class="panel pila">
+        <h2>Datos del evento</h2>
+        <dl class="datos">
+          <dt>Tipo</dt><dd>Recital</dd>
+          <dt>Recinto</dt><dd>Anfiteatro Laguna Azul · La Plata</dd>
+          <dt>Organiza</dt><dd>Producciones Faro</dd>
+          <dt>Participan</dt><dd>Marea Alta, Dúo Aurora</dd>
+          <dt>Zonas</dt><dd>Platea A (numerada, $ 45.000) · Campo (general, $ 32.000)</dd>
+        </dl>
+        <p class="secundario chico">Nombre, descripción, organizador y participantes se editan con el formulario del evento.</p>
+        <a href="owner-evento-form.html" class="btn sec chico" style="align-self:flex-start">Editar datos</a>
+      </div>
+      <aside class="panel">
+        <div class="accion">
+          <h3>Reprogramar</h3>
+          <label class="campo"><span>Nueva fecha y hora</span><input value="21/03/2027 21:00"></label>
+          <a class="btn prim">Reprogramar</a>
+          <p class="secundario chico">Las entradas vendidas siguen valiendo para la fecha nueva.</p>
+        </div>
+        <div class="accion">
+          <h3>Cancelar evento</h3>
+          <div class="confirma">
+            <p class="chico">Se cancela el evento y ventas deja de vender sus entradas. ¿Seguro?</p>
+            <div class="fila"><a class="btn pel chico">Sí, cancelar evento</a><a class="btn ter chico">No</a></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Borrador · publicar o borrar</div>
+  <div class="panel pila media">
+    <div class="fila"><h2>Noche de Jazz</h2><span class="chip neutro">Borrador</span></div>
+    <div class="fila"><a class="btn prim">Publicar</a><a class="btn sec">Cancelar evento</a><a class="btn ter">Borrar borrador</a></div>
+    <div class="mensaje error">No se pudo completar la operación.</div>
+    <div class="mensaje exito">Evento publicado.</div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Operación pendiente con ventas</div>
+  <div class="panel pila media">
+    <div class="fila"><h2>Final Liga Sur</h2><span class="chip exito">Publicado</span></div>
+    <div class="mensaje info">Reprogramación en proceso: se completará cuando ventas esté disponible.</div>
+    <p class="secundario chico">El cambio quedó guardado en eventos y se reintenta solo hasta que ventas lo confirme.</p>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Cancelado o finalizado · sin acciones</div>
+  <div class="panel pila media">
+    <div class="fila"><h2>Dúo Aurora acústico</h2><span class="chip error">Cancelado</span></div>
+    <p class="secundario">Este evento ya no admite cambios.</p>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi perfil · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .perfil { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .tarjeta-persona { text-align: center; }
+  .tarjeta-persona .avatar { width: 88px; height: 88px; font-size: 30px; margin: 0 auto 12px; }
+  @media (max-width: 720px) { .perfil { grid-template-columns: 1fr; gap: 18px; } }
+</style>
+</head>
+<body data-rol="cliente" data-actual="perfil" data-titulo="Cliente · Mi perfil (/perfil · Perfil.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Perfil completo · error en un campo</div>
+  <div class="pila-l">
+    <h1>Mi perfil</h1>
+    <div class="perfil">
+      <aside class="panel pila tarjeta-persona">
+        <span class="avatar">AP</span>
+        <div><h3>Ana Pérez</h3><span class="chip neutro">Cliente</span></div>
+        <hr class="separador">
+        <dl class="datos chico" style="text-align:left">
+          <dt>Email</dt><dd>ana.perez@example.com</dd>
+          <dt>DNI</dt><dd class="dato">30.123.456</dd>
+          <dt>Cuenta creada</dt><dd>01/11/2026 10:00</dd>
+          <dt>Última modificación</dt><dd>05/11/2026 10:00</dd>
+          <dt>Último ingreso</dt><dd>29/11/2026 21:04</dd>
+        </dl>
+        <p class="secundario chico" style="text-align:left">El email y el DNI no se pueden cambiar desde acá.</p>
+        <a href="cliente-contrasenia.html" class="btn sec ancho">Cambiar contraseña</a>
+      </aside>
+
+      <form class="panel pila">
+        <fieldset class="pila"><legend>Datos personales</legend>
+          <div class="campos-2">
+            <label class="campo"><span>Nombre</span><input value="Ana"></label>
+            <label class="campo"><span>Apellido</span><input value="Pérez"></label>
+            <label class="campo"><span>Fecha de nacimiento</span><input value="17/05/1990"></label>
+            <label class="campo"><span>Teléfono</span><input value="221 555 1234"></label>
+          </div>
+        </fieldset>
+        <fieldset class="pila"><legend>Dirección</legend>
+          <div class="campos-3">
+            <label class="campo"><span>Calle</span><input value="Calle 7"></label>
+            <label class="campo"><span>Número</span><input value="1234"></label>
+            <label class="campo"><span>Piso / depto</span><input value="3B"></label>
+          </div>
+          <div class="campos-3">
+            <label class="campo"><span>Localidad</span><input value="Berisso"></label>
+            <label class="campo"><span>Provincia</span><select><option>Buenos Aires</option></select></label>
+            <label class="campo con-error"><span>Código postal</span><input value="19"><span class="error">Formato inválido.</span></label>
+          </div>
+        </fieldset>
+        <div class="fila"><a class="btn prim">Guardar cambios</a><span class="secundario chico">Solo se envían los datos que cambiaste.</span></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Perfil incompleto de un event owner · completa de a un campo</div>
+  <form class="panel pila media" style="margin:0 auto">
+    <div class="mensaje info">Tu cuenta se creó sin datos personales. Podés completarlos cuando quieras, de a uno.</div>
+    <div class="campos-2">
+      <label class="campo"><span>Nombre</span><input placeholder="Sin cargar"></label>
+      <label class="campo"><span>Apellido</span><input placeholder="Sin cargar"></label>
+      <label class="campo foco"><span>Teléfono</span><input value="221 555 9999"></label>
+      <label class="campo"><span>Localidad</span><input placeholder="Sin cargar"></label>
+    </div>
+    <div class="mensaje exito">Datos guardados.</div>
+    <a class="btn prim" style="align-self:flex-start">Guardar cambios</a>
+  </form>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserva y pago · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .reserva { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+  .mini-evento { display: flex; gap: 16px; align-items: center; }
+  .mini-evento .afiche { width: 150px; flex: none; border-radius: var(--radio-m); }
+  .entradas { display: grid; gap: 20px; }
+  @media (max-width: 720px) {
+    .reserva { grid-template-columns: 1fr; gap: 18px; }
+    .mini-evento .afiche { width: 96px; }
+  }
+</style>
+</head>
+<body data-rol="cliente" data-actual="compras" data-titulo="Cliente · Reserva y pago (/reservas/:id · Reserva.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Reserva vigente</div>
+  <div class="pila-l">
+    <div class="entre"><h1>Tu reserva</h1><span class="tiempo">Tiempo restante <b>04:12</b></span></div>
+    <div class="reserva">
+      <div class="panel pila">
+        <div class="mini-evento"><div class="afiche a1"><div class="franjas"></div></div>
+          <div><span class="chip">Recital</span><h3 style="margin-top:6px">Marea Alta en vivo</h3><p class="secundario chico">Sáb 14/3/2027 · 21:00 h · Anfiteatro Laguna Azul</p></div></div>
+        <hr class="separador">
+        <div>
+          <div class="resumen-fila"><span>Platea A · Fila B · Asiento 4</span><span class="dato">$ 45.000</span></div>
+          <div class="resumen-fila"><span>Platea A · Fila B · Asiento 5</span><span class="dato">$ 45.000</span></div>
+        </div>
+        <div class="mensaje info">Los asientos quedan apartados a tu nombre hasta que termine el tiempo. Si no pagás, vuelven a estar disponibles.</div>
+      </div>
+      <aside class="panel pila">
+        <h3>Pago</h3>
+        <div class="resumen-fila"><span>2 entradas</span><span class="dato">$ 90.000</span></div>
+        <div class="total"><span>Total</span><b>$ 90.000</b></div>
+        <a href="#confirmada" class="btn prim ancho">Pagar $ 90.000</a>
+        <a href="publico-evento.html" class="btn sec ancho">Cancelar reserva</a>
+        <p class="mk-nota">El pago es simulado en la Etapa I: confirma la compra sin pasarela.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Reserva vencida</div>
+  <div class="panel angosta pila" style="text-align:center">
+    <span class="chip aviso" style="margin:0 auto">Tiempo agotado</span>
+    <h2>La reserva venció</h2>
+    <p class="secundario">Pasaron los 5 minutos y los asientos se liberaron. Podés volver a elegirlos si siguen libres.</p>
+    <a href="publico-evento.html" class="btn prim">Volver a elegir</a>
+  </div>
+</section>
+
+<section class="variante" id="confirmada">
+  <div class="mk-rotulo">Compra confirmada</div>
+  <div class="pila-l">
+    <div class="pila">
+      <div class="mensaje exito"><b>¡Compra confirmada!</b> Orden 004219 · te mandamos las entradas a tu email.</div>
+      <h1>¡Ya tenés tus entradas!</h1>
+    </div>
+    <div class="entradas">
+      <div class="entrada">
+        <div class="cuerpo"><div class="afiche a1 franja"><div class="franjas"></div></div>
+          <div class="datos-e"><div class="entre"><img src="../../marca/logo/tikquet-logo-horizontal-fondo-oscuro.svg" alt="Tik-quet" style="height:22px"><span class="chip">Recital</span></div>
+            <div><span class="tipo-e">Platea numerada</span><h3>Marea Alta en vivo</h3><p class="chico secundario">Sábado 14 de marzo de 2027 · 21:00 h · Anfiteatro Laguna Azul</p></div>
+            <div class="grilla-e"><div><small>Sector</small><span>Platea A</span></div><div><small>Fila</small><span>B</span></div><div><small>Asiento</small><span>4</span></div><div><small>Precio</small><span>$ 45.000</span></div></div></div></div>
+        <div class="corte"></div>
+        <div class="talon"><span class="etiqueta">Escaneá en la puerta</span><div class="qr"></div><div><div class="codigo">TQ-8B2M-44RT</div><div class="chico secundario">Orden 004219 · 1 de 2</div></div></div>
+      </div>
+    </div>
+    <div class="fila"><a href="cliente-compras.html" class="btn prim">Ver mis compras</a><a href="publico-cartelera.html" class="btn sec">Seguir mirando</a></div>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

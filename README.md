@@ -10,15 +10,18 @@ Trabajo final de Tópicos II (UNLP). Plataforma de venta de entradas con arquite
 | `gateway` | Único punto de entrada: JWT, rate limit, bitácora | `8000` |
 | `auth` | Usuarios, roles y tokens | (solo red interna, 8001) |
 | `eventos` | Eventos, recintos y zonas | (solo red interna, 8002) |
+| `eventos-cron` | Reintenta las reprogramaciones y cancelaciones pendientes hacia ventas | (ninguno) |
 | `ventas` | Inventario, reservas y compras | (solo red interna, 8003) |
 | `postgres` | Una base y un usuario por servicio | (solo red interna, 5432) |
-| `redis` | Contadores del rate limit | (solo red interna, 6379) |
+| `redis` | Contadores del rate limit y revocación de sesiones | (solo red interna, 6379) |
+| `mailpit` | Servidor de email **de desarrollo**: recibe los emails y no los entrega a nadie | (solo red interna, 1025 y 8025) |
 
 Solo `frontend` y `gateway` publican puertos. El resto se accede por nombre dentro de la red de Compose (`postgres:5432`, `auth:8001`, ...).
 
 ## Requisitos
 
 - Docker Desktop (o Docker Engine) con Docker Compose v2.
+- Python 3.9 o superior, solo para el script de datos de demo (en Windows se corre con `python` o `py`, en vez de `python3`).
 
 ## Primer arranque
 
@@ -35,7 +38,25 @@ Con eso:
 - Gateway: http://localhost:8000 (estado en http://localhost:8000/health)
 - Administrador inicial: el `ADMIN_EMAIL` / `ADMIN_PASSWORD` del `.env`
 
-`docker compose up -d` es idempotente: crea lo que falta (red, volúmenes, imágenes, contenedores) y reutiliza lo que ya existe. Los contenedores arrancan en orden según su estado de salud: `postgres` y `redis`, luego `auth`, `eventos` y `ventas`, luego `gateway`, luego `frontend`. Si un servicio se cae, Docker lo reinicia solo.
+`docker compose up -d` es idempotente: crea lo que falta (red, volúmenes, imágenes, contenedores) y reutiliza lo que ya existe. Los contenedores arrancan en orden según su estado de salud: `postgres` y `redis`, luego `auth`, `eventos` y `ventas`, luego `gateway` y `eventos-cron`, luego `frontend`. `eventos-cron` espera solo a `eventos` (que aplica las migraciones de su base), no a `ventas`. Si un servicio se cae, Docker lo reinicia solo.
+
+### Datos de demo
+
+Con el stack levantado:
+
+```bash
+python3 scripts/cargar_datos_demo.py
+```
+
+Carga por la API un event owner y un cliente de demo, 4 recintos y 9 eventos de todos los tipos y estados (publicados, con entradas vendidas, reprogramado, cancelado y borradores). En el evento cancelado deja una devolución pendiente, una aprobada y una rechazada, para ver "Mis compras" y `/admin/devoluciones` con datos. Al final muestra el email y la contraseña de los dos usuarios de demo, para entrar con ellos al front. Son usuarios de prueba con contraseñas fijas, solo para el ambiente local. Va por el gateway y no por SQL para que los eventos publicados lleguen también a ventas. Se puede correr las veces que quieras: los eventos que ya existen se saltean. Si una corrida falla a mitad de camino, el evento que estaba armando queda incompleto y las siguientes lo saltean; en ese caso, empezá de cero con `docker compose down -v` (borra las bases).
+
+### eventos-cron
+
+Cuando un owner reprograma o cancela un evento publicado, eventos guarda la operación antes de avisarle a ventas (*transactional outbox*). Si ventas no responde, la operación queda pendiente y `eventos-cron` la reintenta sola, con espera creciente (5 s, 10 s, 20 s... hasta 60 s), hasta que ventas la confirme.
+
+- Ver qué está reintentando: `docker compose logs -f eventos-cron` (cada fallo muestra la operación, el evento y el número de intento).
+- Configuración en `.env`: `CRON_INTERVALO_SEGUNDOS` (cada cuánto revisa, 5 por defecto) y `CRON_LOTE` (operaciones como máximo por ciclo, 20 por defecto).
+- Salud: el healthcheck falla si el proceso no completa un ciclo en 3 intervalos (`python -m app.cron --salud`).
 
 ## Comandos habituales
 
@@ -48,6 +69,78 @@ Con eso:
 | Empezar de cero | `docker compose down -v` | **Se borran** (bases y Redis) |
 | Ver el estado | `docker compose ps` | - |
 | Ver los logs de un servicio | `docker compose logs -f ventas` | - |
+
+## Emails (verificación y recuperación de cuenta)
+
+Auth envía emails para verificar la cuenta, restablecer la contraseña y avisar bloqueos. En desarrollo van al contenedor `mailpit`, que **no los entrega a nadie** y, como el resto de los servicios internos, **no publica puertos**: la bandeja no es accesible desde otras máquinas de tu red (los emails tienen links de restablecimiento).
+
+### Cómo controlar los emails
+
+Mailpit es un **buzón de pruebas**: guarda todos los emails que manda el sistema (a cualquier destinatario) y no los entrega a nadie. Hay dos formas de mirarlo. En ambas, el stack tiene que estar levantado (`docker compose up -d`).
+
+**Opción A: en el navegador** (la más cómoda, ideal para la defensa)
+
+1. En una terminal, abrí un túnel temporal que escucha **solo en tu máquina**:
+
+   ```bash
+   docker run --rm --network ticketera_net -p 127.0.0.1:8025:8025 alpine/socat TCP-LISTEN:8025,fork TCP:mailpit:8025
+   ```
+
+2. Dejá esa terminal abierta y entrá a http://localhost:8025. Vas a ver la bandeja con todos los emails: hacé click en uno para leerlo y abrir su link.
+3. Cuando termines, cortá el túnel con **Ctrl+C**. Mientras está abierto no es accesible desde otras máquinas de la red.
+
+**Opción B: por consola** (sin abrir nada)
+
+Listar todos los emails (fecha, destinatario y asunto):
+
+```bash
+docker compose exec auth python -c "import urllib.request,json; [print(m['Created'][:19], '|', m['To'][0]['Address'], '|', m['Subject']) for m in json.load(urllib.request.urlopen('http://mailpit:8025/api/v1/messages'))['messages']]"
+```
+
+Leer el último email completo (con el link para verificar o restablecer):
+
+```bash
+docker compose exec auth python -c "import urllib.request,json; print(json.load(urllib.request.urlopen('http://mailpit:8025/api/v1/message/latest'))['Text'])"
+```
+
+Ver solo los emails de un usuario (cambiá el email al final de la URL):
+
+```bash
+docker compose exec auth python -c "import urllib.request,json; [print(m['Created'][:19], '|', m['Subject']) for m in json.load(urllib.request.urlopen('http://mailpit:8025/api/v1/search?query=to:ana@example.com'))['messages']]"
+```
+
+Vaciar la bandeja:
+
+```bash
+docker compose exec auth python -c "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://mailpit:8025/api/v1/messages', method='DELETE')); print('bandeja vacia')"
+```
+
+Mailpit no guarda los emails en disco: **al reiniciar Docker o el contenedor, la bandeja queda vacía**. Si "leer el último" da `HTTP Error 404`, es porque no hay ningún email.
+
+Los links de los emails vencen: el de verificación a las 24 horas y el de restablecimiento a los 30 minutos (y solo sirve el último pedido). Si venció, pedí otro desde la app ("Reenviar email de verificación" en el login, o "Olvidé mi contraseña").
+
+**¿Llegó o no llegó?** Si un email no aparece en la bandeja, mirá los logs de auth: los envíos fallidos quedan registrados.
+
+```bash
+docker compose logs auth | grep "no se pudo enviar"
+```
+
+**Si ya tenías un `.env`** de antes, agregale las variables nuevas de `.env.example`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_TLS`, `EMAIL_FROM` y `FRONTEND_URL` (con los valores de ejemplo funciona con Mailpit).
+
+**Recibir los emails de verdad (opcional).** Mailpit es un buzón de pruebas: los emails existen, pero no llegan a la casilla real del destinatario. Si querés que lleguen (por ejemplo, para la defensa), apuntá auth a un SMTP real **solo en tu `.env`**, sin tocar código ni el compose. Con Gmail:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_TLS=true
+SMTP_USER=tu-cuenta@gmail.com
+SMTP_PASSWORD=contraseña de aplicación de Google (no tu contraseña normal)
+EMAIL_FROM=tu-cuenta@gmail.com
+```
+
+La contraseña de aplicación se genera en tu cuenta de Google (Seguridad > Contraseñas de aplicaciones) y requiere la verificación en dos pasos. Después: `docker compose up -d auth`. Para volver a Mailpit, restaurá `SMTP_HOST=mailpit`, `SMTP_PORT=1025` y `SMTP_TLS=false`. Ojo: con SMTP real los emails salen de verdad, así que probá con direcciones propias. Gmail limita los envíos diarios.
+
+**Producción:** no se usa Mailpit. Se cambian las variables `SMTP_*` por las de un proveedor (por ejemplo `SMTP_HOST=smtp.sendgrid.net`, `SMTP_PORT=587`, `SMTP_TLS=true`, usuario y contraseña) y `FRONTEND_URL` por la URL pública. No hay que tocar código.
 
 ## Bases de datos y migraciones
 
@@ -102,6 +195,15 @@ Los tests del frontend simulan la API con MSW, así que no necesitan el backend.
 ### CI
 
 `.github/workflows/tests.yml` corre todos los tests (backend y frontend) y valida el `docker-compose.yml` en cada pull request. El PR tiene que estar en verde para mergear.
+
+## Marca y mockups
+
+La ticketera se llama **Tik-quet**. Todo lo visual está en `docs/`:
+
+- [`docs/marca/`](docs/marca/): [manual de marca](docs/marca/manual-de-marca-tik-quet.pdf) (logo, colores, tipografía y aplicaciones) y los SVG del logo.
+- [`docs/mockups/`](docs/mockups/): prototipo navegable de todas las pantallas por rol, en escritorio y celular, y el [PDF de mockups](docs/mockups/mockups-tik-quet.pdf). Se abre con `docs/mockups/index.html`. Cómo verlo y regenerarlo, en su [README](docs/mockups/README.md).
+
+Los mockups son documentación de diseño: el frontend todavía no tiene la marca aplicada.
 
 ## Flujo de trabajo
 

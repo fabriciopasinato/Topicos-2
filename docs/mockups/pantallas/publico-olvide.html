@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olvidé mi contraseña · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<link rel="stylesheet" href="../css/acceso.css">
+</head>
+<body data-rol="publico" data-actual="login" data-titulo="Público · Olvidé mi contraseña (/olvide · Olvide.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Pedido del link</div>
+  <div class="acceso">
+    <div class="acceso-marca"><img src="../../marca/logo/tikquet-isotipo.svg" alt=""><p class="display">Pasa.</p><p>Te mandamos un link para crear una contraseña nueva.</p></div>
+    <form class="acceso-form pila">
+      <h1>Olvidé mi contraseña</h1>
+      <p class="secundario">Escribí el email de tu cuenta. El link vence en 30 minutos.</p>
+      <label class="campo"><span>Email</span><input type="email" value="ana.perez@example.com"></label>
+      <a href="publico-restablecer.html" class="btn prim ancho">Enviarme el link</a>
+      <p class="chico"><a href="publico-login.html">Volver a ingresar</a></p>
+    </form>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Pedido enviado</div>
+  <div class="panel angosta pila">
+    <h2>Revisá tu email</h2>
+    <div class="mensaje info">Si ana.perez@example.com está registrado, te enviamos un link para restablecer la contraseña.</div>
+    <p class="mk-nota">El mensaje es el mismo exista o no la cuenta.</p>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

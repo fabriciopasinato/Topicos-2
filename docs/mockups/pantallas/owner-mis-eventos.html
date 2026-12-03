@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis eventos · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+<style>
+  .evento-fila { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 20px; align-items: center; text-decoration: none; color: inherit; }
+  .evento-fila .afiche { border-radius: var(--radio-m); }
+  .evento-fila h3 { margin-bottom: 2px; }
+  .lista-eventos { display: grid; gap: 14px; }
+  .resumen-estados { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .resumen-estados .panel { padding: 18px; }
+  .resumen-estados b { font: 800 32px/1 var(--f-titulo); display: block; margin-top: 6px; }
+  @media (max-width: 720px) {
+    .evento-fila { grid-template-columns: 72px minmax(0, 1fr); }
+    .evento-fila .lado { grid-column: 1 / -1; }
+    .resumen-estados { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body data-rol="owner" data-actual="eventos" data-titulo="Event owner · Mis eventos (/owner · MisEventos.jsx)">
+<main class="contenedor pagina">
+
+<section class="variante">
+  <div class="mk-rotulo">Eventos de Producciones Faro</div>
+  <div class="pila-l">
+    <div class="entre"><h1>Mis eventos</h1><a href="owner-evento-form.html" class="btn prim">+ Crear evento</a></div>
+    <div class="resumen-estados">
+      <div class="panel"><span class="etiqueta">Publicados</span><b>3</b></div>
+      <div class="panel"><span class="etiqueta">Borradores</span><b>1</b></div>
+      <div class="panel"><span class="etiqueta">Finalizados</span><b>1</b></div>
+      <div class="panel"><span class="etiqueta">Cancelados</span><b>1</b></div>
+    </div>
+
+    <div class="lista-eventos">
+      <a class="panel evento-fila" href="owner-gestion.html">
+        <div class="afiche a1"><div class="franjas"></div></div>
+        <div><h3>Marea Alta en vivo</h3><p class="secundario chico">Sáb 14/3/2027 · 21:00 · Anfiteatro Laguna Azul</p></div>
+        <div class="lado fila"><span class="chip exito">Publicado</span></div>
+      </a>
+      <a class="panel evento-fila" href="owner-gestion.html">
+        <div class="afiche a3"><div class="franjas"></div></div>
+        <div><h3>Final Liga Sur</h3><p class="secundario chico">Dom 15/3/2027 · 17:00 · Estadio Río Claro <span class="chip aviso">Nueva fecha</span></p></div>
+        <div class="lado fila"><span class="chip exito">Publicado</span></div>
+      </a>
+      <a class="panel evento-fila" href="owner-gestion.html">
+        <div class="afiche a4"><div class="franjas"></div></div>
+        <div><h3>Ola Sur Fest 2027</h3><p class="secundario chico">Vie 5/2/2027 · 16:00 · Predio Costa Este</p></div>
+        <div class="lado fila"><span class="chip exito">Publicado</span></div>
+      </a>
+      <a class="panel evento-fila" href="owner-zonas.html">
+        <div class="afiche a5 gris"><div class="franjas"></div></div>
+        <div><h3>Noche de Jazz</h3><p class="secundario chico">Sáb 10/4/2027 · 21:00 · Centro de Convenciones Ribera</p></div>
+        <div class="lado fila"><span class="chip neutro">Borrador</span></div>
+      </a>
+      <div class="panel evento-fila">
+        <div class="afiche a2 gris"><div class="franjas"></div></div>
+        <div><h3>Dúo Aurora acústico</h3><p class="secundario chico">Sáb 20/2/2027 · 21:30 · Sala Nébula</p>
+          <div class="mensaje info" style="margin-top:8px">Cancelación en proceso: se completará cuando ventas esté disponible.</div></div>
+        <div class="lado fila"><span class="chip error">Cancelado</span></div>
+      </div>
+      <div class="panel evento-fila">
+        <div class="afiche a2 gris"><div class="franjas"></div></div>
+        <div><h3>Ciclo de cine de verano</h3><p class="secundario chico">Vie 20/11/2026 · 20:00 · Teatro Bosque Chico</p></div>
+        <div class="lado fila"><span class="chip borde">Finalizado</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Sin eventos todavía</div>
+  <div class="vacio pila"><h3 style="color:var(--tinta)">Todavía no creaste eventos</h3><p>Creá el primero: queda como borrador hasta que cargues las zonas y lo publiques.</p><a href="owner-evento-form.html" class="btn prim" style="margin:12px auto 0">Crear evento</a></div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>
