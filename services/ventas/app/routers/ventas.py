@@ -1,8 +1,9 @@
 from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app import servicio
@@ -21,7 +22,7 @@ cliente_o_admin = requiere_rol("cliente", "administrador")
 class ZonaInventario(BaseModel):
     zona_id: int
     tipo: str = Field(pattern="^(numerada|general)$")
-    precio: str
+    precio: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     asientos: list[dict] | None = None
     capacidad: int | None = Field(default=None, gt=0)
 
@@ -29,7 +30,7 @@ class ZonaInventario(BaseModel):
 class InventarioIn(BaseModel):
     evento_id: int
     zonas: list[ZonaInventario]
-    fecha_inicio: datetime | None = None
+    fecha_inicio: AwareDatetime | None = None
 
 
 class ActualizacionEventoIn(BaseModel):
@@ -154,7 +155,10 @@ def _reserva_out(session: Session, reserva) -> ReservaOut:
 
 @router.post("/internal/inventario")
 def recibir_inventario(datos: InventarioIn, session: Session = Depends(get_session)):
-    creado = servicio.recibir_inventario(session, datos.model_dump())
+    try:
+        creado = servicio.recibir_inventario(session, datos.model_dump())
+    except servicio.InventarioDistinto:
+        raise HTTPException(status_code=409, detail="el evento ya tiene otro inventario con reservas")
     return {"evento_id": datos.evento_id, "creado": creado}
 
 

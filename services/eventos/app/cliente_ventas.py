@@ -11,6 +11,10 @@ class VentasNoDisponible(Exception):
     pass
 
 
+class InventarioRechazado(Exception):
+    """Ventas ya tiene otro inventario de ese evento y no lo puede reemplazar."""
+
+
 class InventarioInexistente(VentasNoDisponible):
     """404 de ventas. No deberia pasar con un evento publicado; se reintenta igual."""
 
@@ -28,6 +32,8 @@ class ClienteVentas:
                 r = http.post(f"{self.base_url}/internal/inventario", json=inventario)
         except httpx.HTTPError as error:
             raise VentasNoDisponible(str(error)) from error
+        if r.status_code == 409:
+            raise InventarioRechazado()
         if r.status_code >= 300:
             raise VentasNoDisponible(f"ventas respondio {r.status_code}")
 

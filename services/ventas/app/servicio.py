@@ -11,7 +11,9 @@ las consultas (DISPONIBLE_EFECTIVO). El reloj es siempre now() de PostgreSQL.
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from sqlalchemy import insert, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -22,6 +24,8 @@ from app.models import (
     ACTIVA, CANCELADA, DEVOLUCION_PENDIENTE, ESTADOS_DEVOLUCION, PAGADA,
     Devolucion, IdempotencyKey, InventarioEvento, Orden, OrdenItem, Reserva, Ticket,
 )
+
+log = logging.getLogger("ventas")
 
 # Unica definicion de "disponible": la usan las reservas y la disponibilidad.
 DISPONIBLE_EFECTIVO = (
@@ -75,6 +79,10 @@ def _exigir_evento_a_la_venta(session: Session, evento_id: int) -> None:
         raise EventoNoALaVenta()
 
 
+class InventarioDistinto(Exception):
+    """Llego un inventario distinto al guardado y el evento ya tuvo reservas."""
+
+
 class ReservaPagada(Exception):
     pass
 
@@ -117,27 +125,55 @@ class PedidoReserva:
 
 # --- Inventario -----------------------------------------------------------------
 
-def recibir_inventario(session: Session, inventario: dict) -> bool:
-    """Crea un ticket por entrada. Idempotente por evento: devuelve False si
-    el inventario ya se habia recibido (y no crea nada)."""
-    evento_id = inventario["evento_id"]
-    creado = session.execute(
-        pg_insert(InventarioEvento).values(evento_id=evento_id, fecha_inicio=inventario.get("fecha_inicio"))
-        .on_conflict_do_nothing(index_elements=["evento_id"])
-        .returning(InventarioEvento.evento_id)
-    ).first()
-    if creado is None:
-        session.rollback()
-        return False
-
+def _filas_de_tickets(inventario: dict) -> list[dict]:
     filas = []
     for zona in inventario["zonas"]:
-        base = {"evento_id": evento_id, "zona_id": zona["zona_id"], "tipo_zona": zona["tipo"],
+        base = {"evento_id": inventario["evento_id"], "zona_id": zona["zona_id"], "tipo_zona": zona["tipo"],
                 "precio": zona["precio"], "estado": "disponible"}
         if zona["tipo"] == "numerada":
             filas += [{**base, "fila": a["fila"], "numero": a["numero"]} for a in zona["asientos"]]
         else:
             filas += [{**base, "fila": None, "numero": None}] * zona["capacidad"]
+    return filas
+
+
+def _contenido(fecha_inicio, tickets) -> tuple:
+    entradas = sorted((t["zona_id"], t["tipo_zona"], Decimal(t["precio"]), t["fila"] or "", t["numero"] or 0)
+                      for t in tickets)
+    return fecha_inicio, entradas
+
+
+def recibir_inventario(session: Session, inventario: dict) -> bool:
+    """Crea un ticket por entrada. Idempotente por evento: reenviar el mismo
+    inventario devuelve False y no crea nada. Uno distinto reemplaza al
+    guardado si el evento todavia no tuvo reservas; si las tuvo, InventarioDistinto."""
+    evento_id = inventario["evento_id"]
+    fecha_inicio = inventario.get("fecha_inicio")
+    filas = _filas_de_tickets(inventario)
+    creado = session.execute(
+        pg_insert(InventarioEvento).values(evento_id=evento_id, fecha_inicio=fecha_inicio)
+        .on_conflict_do_nothing(index_elements=["evento_id"])
+        .returning(InventarioEvento.evento_id)
+    ).first()
+    if creado is None:
+        # FOR UPDATE: serializa con reservas y pagos, que toman FOR SHARE sobre esta fila.
+        guardada = session.execute(
+            text("SELECT fecha_inicio FROM inventario_eventos WHERE evento_id = :e FOR UPDATE"), {"e": evento_id}
+        ).scalar()
+        tickets = session.execute(
+            text("SELECT zona_id, tipo_zona, precio, fila, numero FROM tickets WHERE evento_id = :e"), {"e": evento_id}
+        ).mappings().all()
+        if _contenido(guardada, tickets) == _contenido(fecha_inicio, filas):
+            session.rollback()
+            return False
+        if session.execute(text("SELECT 1 FROM reservas WHERE evento_id = :e LIMIT 1"), {"e": evento_id}).first():
+            session.rollback()
+            log.warning("inventario distinto rechazado: el evento %s ya tuvo reservas", evento_id)
+            raise InventarioDistinto()
+        session.execute(text("DELETE FROM tickets WHERE evento_id = :e"), {"e": evento_id})
+        session.execute(text("UPDATE inventario_eventos SET fecha_inicio = :f WHERE evento_id = :e"),
+                        {"f": fecha_inicio, "e": evento_id})
+
     if filas:
         session.execute(insert(Ticket), filas)  # insercion en bloque
     session.commit()

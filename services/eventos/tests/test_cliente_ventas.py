@@ -87,3 +87,10 @@ def test_actualizacion_de_evento_sin_inventario_se_distingue():
     with pytest.raises(InventarioInexistente) as error:
         _cliente(lambda r: httpx.Response(404)).actualizar_evento(7, 2, cancelado=True)
     assert isinstance(error.value, VentasNoDisponible)  # se reintenta como cualquier fallo
+
+
+def test_inventario_rechazado_por_ventas_se_distingue_de_una_caida():
+    from app.cliente_ventas import InventarioRechazado
+
+    with pytest.raises(InventarioRechazado):
+        _cliente(lambda r: httpx.Response(409)).enviar_inventario({"evento_id": 1, "zonas": []})

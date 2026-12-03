@@ -7,7 +7,7 @@ Ser la única fuente de verdad sobre qué tickets están disponibles, reservados
 ## Requirements
 
 ### Requirement: Recepción del inventario de un evento
-Ventas SHALL recibir por un endpoint interno el inventario de un evento publicado, con su fecha de inicio, y crear un ticket disponible por cada entrada: uno por asiento en las zonas numeradas y uno por unidad de capacidad en las zonas generales, cada uno con una copia del precio. La recepción SHALL ser idempotente por evento.
+Ventas SHALL recibir por un endpoint interno el inventario de un evento publicado, con su fecha de inicio, y crear un ticket disponible por cada entrada: uno por asiento en las zonas numeradas y uno por unidad de capacidad en las zonas generales, cada uno con una copia del precio. La recepción SHALL ser idempotente para un mismo contenido: reenviar el mismo inventario no cambia nada. Un inventario con otro contenido (zonas, precios, asientos, capacidad o fecha de inicio) para un evento que ventas ya tiene SHALL reemplazar al guardado si el evento todavía no tuvo reservas, y SHALL rechazarse sin modificar nada si las tuvo.
 
 #### Scenario: Inventario nuevo
 - **WHEN** eventos envía el inventario de un evento con una zona numerada de 30 asientos y una general de 500
@@ -17,9 +17,21 @@ Ventas SHALL recibir por un endpoint interno el inventario de un evento publicad
 - **WHEN** eventos envía el inventario de un evento que empieza el 20/12 a las 21:00
 - **THEN** ventas guarda esa fecha de inicio para el evento
 
-#### Scenario: Inventario reenviado
-- **WHEN** eventos reenvía el inventario de un evento que ventas ya tiene
-- **THEN** ventas responde éxito sin crear tickets duplicados
+#### Scenario: Inventario reenviado con el mismo contenido
+- **WHEN** eventos reenvía, sin cambios, el inventario de un evento que ventas ya tiene
+- **THEN** ventas responde éxito sin crear tickets duplicados ni modificar los existentes
+
+#### Scenario: Inventario reenviado con otro contenido, sin reservas
+- **WHEN** eventos envía un inventario con otro precio, otras zonas u otra fecha de inicio para un evento que ventas ya tiene y que nunca tuvo reservas
+- **THEN** ventas reemplaza los tickets y la fecha de inicio por los del inventario nuevo y responde éxito
+
+#### Scenario: Inventario reenviado con otro contenido, con reservas
+- **WHEN** eventos envía un inventario con otro contenido para un evento que ya tuvo alguna reserva, aunque esté cancelada o vencida
+- **THEN** ventas responde 409 y no modifica los tickets ni la fecha de inicio
+
+#### Scenario: Inventario con precio o fecha inválidos
+- **WHEN** eventos envía un inventario con un precio que no es un número, es negativo o tiene más de dos decimales, o con una fecha de inicio sin zona horaria
+- **THEN** ventas responde 422 y no crea ni modifica nada
 
 #### Scenario: Endpoint interno inaccesible desde afuera
 - **WHEN** un cliente intenta llamar al endpoint interno de inventario a través del gateway

@@ -57,6 +57,16 @@ Al publicar un evento, el servicio SHALL enviar a `ventas` sus zonas, asientos, 
 - **WHEN** el owner vuelve a publicar
 - **THEN** el evento queda `publicado` y ventas no duplica el inventario
 
+#### Scenario: Reintento de publicación con cambios
+- **GIVEN** que ventas ya recibió el inventario de un evento pero la publicación no se completó, y el owner cambió zonas, precios o la fecha en el borrador
+- **WHEN** el owner vuelve a publicar
+- **THEN** el evento queda `publicado` y ventas tiene el inventario nuevo
+
+#### Scenario: Ventas rechaza el inventario al publicar
+- **GIVEN** que ventas ya tiene otro inventario de ese evento con reservas
+- **WHEN** el owner publica el evento con un inventario distinto
+- **THEN** se responde un error 409 que lo explica y el evento queda en `borrador`
+
 #### Scenario: Publicación sin zonas
 - **WHEN** el owner intenta publicar un evento sin zonas
 - **THEN** se responde 422 y el evento sigue en `borrador`
