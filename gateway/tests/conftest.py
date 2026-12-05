@@ -36,7 +36,9 @@ except RuntimeError as error:
     pytest.exit(str(error), returncode=2)
 
 from datetime import datetime, timedelta, timezone  # noqa: E402
+from urllib.parse import unquote  # noqa: E402
 
+import anyio  # noqa: E402
 import httpx  # noqa: E402
 import jwt  # noqa: E402
 import redis  # noqa: E402
@@ -193,17 +195,15 @@ def solicitud_cruda(client: TestClient, metodo: str, ruta: str, token: str | Non
     de enviar, asi que el ataque no se puede reproducir con client.get/put.
     Se arma el scope ASGI a mano y se ejecuta en el portal del TestClient.
     """
-    import anyio
-    from urllib.parse import unquote
-
+    camino, _, query = ruta.partition("?")
     headers = [(b"host", b"testserver"), (b"content-type", b"application/json"),
                (b"content-length", str(len(cuerpo)).encode())]
     if token:
         headers.append((b"authorization", f"Bearer {token}".encode()))
     scope = {
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
-        "method": metodo, "scheme": "http", "path": unquote(ruta), "raw_path": ruta.encode(),
-        "query_string": b"", "root_path": "", "headers": headers,
+        "method": metodo, "scheme": "http", "path": unquote(camino), "raw_path": camino.encode(),
+        "query_string": query.encode(), "root_path": "", "headers": headers,
         "client": ("testclient", 50000), "server": ("testserver", 80),
     }
 

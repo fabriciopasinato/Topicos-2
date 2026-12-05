@@ -35,27 +35,57 @@ def test_rutas_internas_no_son_alcanzables(client, servicios):
     assert servicios.llamadas == []
 
 
-RUTAS_CON_SEGMENTOS_DE_PUNTO = [
+RUTAS_NO_PERMITIDAS = [
     ("PUT", "/api/ventas/../internal/eventos/2"),
-    ("POST", "/api/ventas/../internal/inventario"),
     ("POST", "/api/ventas/%2e%2e/internal/inventario"),
-    ("PUT", "/api/ventas/%2E%2E/internal/eventos/2"),
+    ("PUT", "/api/ventas/%2E%2e/internal/eventos/2"),
+    ("POST", "/api/ventas/.%2e/internal/inventario"),
     ("POST", "/api/ventas/..%2finternal/inventario"),
+    ("POST", "/api/ventas/ventas%2f..%2f..%2finternal/inventario"),
+    ("PUT", "/api/ventas//../internal/eventos/2"),
+    ("PUT", "/api/ventas/../../internal/eventos/2"),
+    ("PUT", "/api/ventas/%3F/../internal/eventos/2"),
+    ("PUT", "/api/ventas/%23/../internal/eventos/2"),
+    ("GET", "/api/ventas/compras%3Fa=/../../internal/eventos/2"),
+    ("GET", "/api/eventos/../ventas/compras"),
+    ("GET", "/api/eventos/x/../../ventas/compras"),
     ("GET", "/api/ventas/./compras"),
     ("GET", "/api/ventas/%2e/compras"),
-    ("GET", "/api/eventos/x/../../ventas/compras"),
+    ("PUT", "/api/ventas/..;/internal/eventos/2"),
+    ("PUT", "/api/ventas/x/..;/internal/eventos/2"),
+    ("PUT", "/api/ventas/..\\internal/eventos/2"),
+    ("PUT", "/api/ventas/..%5cinternal/eventos/2"),
+    ("PUT", "/api/ventas//internal/eventos/2"),
+    ("POST", "/api/ventas/%252e%252e/internal/inventario"),
+    ("PUT", "/api/ventas/\uff0e\uff0e/internal/eventos/2"),
+    ("PUT", "/api/ventas/..%00/internal/eventos/2"),
+    ("PUT", "/api/ventas/..%09/internal/eventos/2"),
+    ("POST", "/api/auth/../auth/login"),
+    ("GET", "/api/v%65ntas/compras"),
+    ("GET", "/api/ventas/compras%2e"),
+    ("GET", "/api/ventas/compras."),
+    ("GET", "/api/ventas/compras;a=b"),
+    ("GET", "/api/ventas/reservas/"),
 ]
 
 
-@pytest.mark.parametrize("metodo,ruta", RUTAS_CON_SEGMENTOS_DE_PUNTO)
-def test_rutas_con_segmentos_de_punto_responden_404_sin_llamar_servicios(client, servicios, metodo, ruta):
+@pytest.mark.parametrize("metodo,ruta", RUTAS_NO_PERMITIDAS)
+def test_rutas_no_permitidas_responden_404_sin_llamar_servicios(client, servicios, metodo, ruta):
     status, cuerpo = solicitud_cruda(client, metodo, ruta, token=token())
     assert [str(llamada.url) for llamada in servicios.llamadas] == []
     assert status == 404
     assert b"ruta inexistente" in cuerpo
 
 
-def test_ruta_con_segmentos_de_punto_queda_en_la_bitacora(client, engine_sync):
+def test_salto_desde_el_prefijo_publico_sin_token_responde_404(client, servicios):
+    """GET /api/eventos/* no exige token: el salto a ventas no puede usarlo."""
+    status, cuerpo = solicitud_cruda(client, "GET", "/api/eventos/../ventas/compras")
+    assert servicios.llamadas == []
+    assert status == 404
+    assert b"ruta inexistente" in cuerpo
+
+
+def test_ruta_no_permitida_queda_en_la_bitacora(client, engine_sync):
     solicitud_cruda(client, "PUT", "/api/ventas/../internal/eventos/2", token=token(sub="42"))
     [fila] = filas_bitacora(engine_sync)
     assert fila["ruta"] == "/api/ventas/../internal/eventos/2"
@@ -63,11 +93,36 @@ def test_ruta_con_segmentos_de_punto_queda_en_la_bitacora(client, engine_sync):
     assert fila["status"] == 404
 
 
-def test_doble_codificacion_no_sale_del_prefijo_del_servicio(client, servicios):
-    """httpx no decodifica %2e al normalizar: el servicio recibe %2e%2e literal."""
-    solicitud_cruda(client, "POST", "/api/ventas/%252e%252e/internal/inventario", token=token())
+RUTAS_LEGITIMAS = [
+    ("GET", "/api/eventos", "/eventos", []),
+    ("GET", "/api/eventos/", "/eventos", []),
+    ("GET", "/api/eventos?tipo=recital&q=rock", "/eventos", [("tipo", "recital"), ("q", "rock")]),
+    ("GET", "/api/eventos/mios", "/eventos/mios", []),
+    ("POST", "/api/eventos/3/sectores/4/zonas", "/eventos/3/sectores/4/zonas", []),
+    ("DELETE", "/api/eventos/3/zonas/9", "/eventos/3/zonas/9", []),
+    ("POST", "/api/auth/perfil/contrasenia", "/auth/perfil/contrasenia", []),
+    ("POST", "/api/auth/event-owners", "/auth/event-owners", []),
+    ("GET", "/api/auth/admin/usuarios?estado=x&pagina=1&tamanio=20", "/auth/admin/usuarios",
+     [("estado", "x"), ("pagina", "1"), ("tamanio", "20")]),
+    ("POST", "/api/auth/admin/usuarios/7/restablecer-contrasenia",
+     "/auth/admin/usuarios/7/restablecer-contrasenia", []),
+    ("GET", "/api/ventas/eventos/7/disponibilidad", "/ventas/eventos/7/disponibilidad", []),
+    ("POST", "/api/ventas/reservas/55/pago", "/ventas/reservas/55/pago", []),
+    ("DELETE", "/api/ventas/reservas/55", "/ventas/reservas/55", []),
+    ("POST", "/api/ventas/devoluciones/5/aprobar", "/ventas/devoluciones/5/aprobar", []),
+    ("GET", "/api/ventas/devoluciones?estado=pendiente", "/ventas/devoluciones", [("estado", "pendiente")]),
+    ("GET", "/api/ventas/compras?r=../../x", "/ventas/compras", [("r", "../../x")]),
+]
+
+
+@pytest.mark.parametrize("metodo,ruta,destino,params", RUTAS_LEGITIMAS)
+def test_rutas_legitimas_llegan_sin_cambios_al_servicio(client, servicios, metodo, ruta, destino, params):
+    status, _ = solicitud_cruda(client, metodo, ruta, token=token())
+    assert status == 200
     [llamada] = servicios.llamadas
-    assert llamada.url.raw_path.startswith(b"/ventas/")
+    assert llamada.method == metodo
+    assert llamada.url.raw_path.split(b"?")[0] == destino.encode()
+    assert llamada.url.params.multi_items() == params
 
 
 def test_servicio_caido_responde_503(client, servicios):
