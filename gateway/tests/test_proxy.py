@@ -1,6 +1,8 @@
 """4.2 Proxy por prefijo, 404, /internal no expuesto, 503 y CORS."""
 
-from tests.conftest import token
+import pytest
+
+from tests.conftest import filas_bitacora, solicitud_cruda, token
 
 
 def test_reenvia_a_eventos_con_la_ruta_del_servicio(client, servicios):
@@ -31,6 +33,41 @@ def test_rutas_internas_no_son_alcanzables(client, servicios):
     assert client.put("/api/internal/eventos/1", json={},
                       headers={"Authorization": f"Bearer {token()}"}).status_code == 404
     assert servicios.llamadas == []
+
+
+RUTAS_CON_SEGMENTOS_DE_PUNTO = [
+    ("PUT", "/api/ventas/../internal/eventos/2"),
+    ("POST", "/api/ventas/../internal/inventario"),
+    ("POST", "/api/ventas/%2e%2e/internal/inventario"),
+    ("PUT", "/api/ventas/%2E%2E/internal/eventos/2"),
+    ("POST", "/api/ventas/..%2finternal/inventario"),
+    ("GET", "/api/ventas/./compras"),
+    ("GET", "/api/ventas/%2e/compras"),
+    ("GET", "/api/eventos/x/../../ventas/compras"),
+]
+
+
+@pytest.mark.parametrize("metodo,ruta", RUTAS_CON_SEGMENTOS_DE_PUNTO)
+def test_rutas_con_segmentos_de_punto_responden_404_sin_llamar_servicios(client, servicios, metodo, ruta):
+    status, cuerpo = solicitud_cruda(client, metodo, ruta, token=token())
+    assert [str(llamada.url) for llamada in servicios.llamadas] == []
+    assert status == 404
+    assert b"ruta inexistente" in cuerpo
+
+
+def test_ruta_con_segmentos_de_punto_queda_en_la_bitacora(client, engine_sync):
+    solicitud_cruda(client, "PUT", "/api/ventas/../internal/eventos/2", token=token(sub="42"))
+    [fila] = filas_bitacora(engine_sync)
+    assert fila["ruta"] == "/api/ventas/../internal/eventos/2"
+    assert fila["user_id"] == "42"
+    assert fila["status"] == 404
+
+
+def test_doble_codificacion_no_sale_del_prefijo_del_servicio(client, servicios):
+    """httpx no decodifica %2e al normalizar: el servicio recibe %2e%2e literal."""
+    solicitud_cruda(client, "POST", "/api/ventas/%252e%252e/internal/inventario", token=token())
+    [llamada] = servicios.llamadas
+    assert llamada.url.raw_path.startswith(b"/ventas/")
 
 
 def test_servicio_caido_responde_503(client, servicios):

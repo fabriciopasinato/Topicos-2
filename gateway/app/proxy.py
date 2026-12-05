@@ -29,6 +29,15 @@ _HOP_BY_HOP = {
 }
 
 
+def _ruta_segura(servicio: str, resto: str, base: str) -> bool:
+    """httpx normaliza `.` y `..` al armar la URL: sin este control,
+    /api/ventas/../internal/x llegaria a ventas como /internal/x."""
+    if any(segmento in (".", "..") for segmento in resto.split("/")):
+        return False
+    ruta = httpx.URL(f"{base}/{servicio}/{resto}").path
+    return ruta == f"/{servicio}" or ruta.startswith(f"/{servicio}/")
+
+
 @router.api_route(
     "/api/{servicio}/{resto:path}",
     methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
@@ -42,7 +51,7 @@ _HOP_BY_HOP = {
 async def reenviar(servicio: str, request: Request, resto: str = "") -> Response:
     settings = request.app.state.settings
     base = settings.servicios().get(servicio)
-    if base is None:
+    if base is None or not _ruta_segura(servicio, resto, base):
         return JSONResponse({"detail": "ruta inexistente"}, status_code=404)
 
     headers = {k: v for k, v in request.headers.items() if k.lower() not in _HOP_BY_HOP}
