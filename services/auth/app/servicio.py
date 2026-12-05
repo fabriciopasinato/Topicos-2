@@ -265,7 +265,7 @@ def refrescar(session: Session, settings: Settings, refresh_token: str) -> Token
     usuario = None
     if user_id is not None:
         usuario = session.scalar(
-            select(Usuario).where(Usuario.id == user_id).with_for_update()
+            select(Usuario).where(Usuario.id == user_id).with_for_update(key_share=True)
             .execution_options(populate_existing=True)
         )
     fila = session.execute(
@@ -318,8 +318,9 @@ def restablecer_contrasenia(session: Session, efectos: Efectos, token: str, nuev
     usuario = session.get(Usuario, user_id)
     _validar_contrasenia(nueva, usuario.email)  # si es invalida, el token no se gasta
 
-    # La fila del usuario se toma antes que la del token: mismo orden que el
-    # bloqueo y el restablecimiento por admin (users -> tokens_cuenta), sin deadlock.
+    # Aca el orden es users -> tokens_cuenta -> refresh_tokens y en el admin
+    # users -> refresh_tokens -> tokens_cuenta. No hay deadlock porque los dos toman
+    # users primero: el que llega segundo espera ahi sin tener ningun otro lock.
     session.execute(
         text(
             "UPDATE users SET password_hash = :h, estado = 'activa', motivo_bloqueo = NULL, "
