@@ -17,6 +17,10 @@ Un usuario `event owner` SHALL poder crear eventos indicando nombre, fecha de in
 - **WHEN** un event owner crea un evento sin tipo o sin organizador
 - **THEN** se responde 422 y el evento no se crea
 
+#### Scenario: Evento con fecha sin zona horaria
+- **WHEN** un event owner crea un evento con una fecha de inicio sin zona horaria, por ejemplo `2027-05-01T20:00:00`
+- **THEN** se responde 422 y el evento no se crea
+
 #### Scenario: Owner edita un evento ajeno
 - **WHEN** un event owner intenta modificar un evento cuyo dueño es otro usuario
 - **THEN** se responde 403 y el evento no cambia
@@ -192,4 +196,8 @@ La cartelera SHALL poder filtrarse por tipo y por rango de fechas de inicio, com
 
 #### Scenario: Filtro inválido
 - **WHEN** un visitante filtra por un tipo inexistente o con un rango cuyo inicio es posterior a su fin
+- **THEN** se responde 422
+
+#### Scenario: Filtro con fecha sin zona horaria
+- **WHEN** un visitante filtra con `desde` o `hasta` sin zona horaria, aunque sea uno solo de los dos
 - **THEN** se responde 422

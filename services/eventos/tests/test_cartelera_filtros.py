@@ -87,6 +87,8 @@ def test_filtros_combinados(client, crear):
     {"tipo": "stand-up"},
     {"desde": _iso(30), "hasta": _iso(10)},
     {"desde": "no-es-una-fecha"},
+    {"desde": "2030-05-01T00:00:00"},
+    {"desde": "2030-05-01T00:00:00", "hasta": _iso(30)},
 ])
 def test_filtro_invalido_responde_422(client, filtros):
     assert client.get("/eventos", params=filtros).status_code == 422

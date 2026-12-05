@@ -99,6 +99,10 @@ La fecha de inicio de un evento en `borrador` SHALL cambiarse mediante la operac
 - **WHEN** el owner reprograma un evento para una fecha que ya pasó
 - **THEN** se responde 422 y la fecha no cambia
 
+#### Scenario: Fecha sin zona horaria
+- **WHEN** el owner reprograma un evento con una fecha sin zona horaria, por ejemplo `2027-05-01T20:00:00`
+- **THEN** se responde 422 y la fecha no cambia
+
 ### Requirement: Reprogramación de un evento publicado
 Reprogramar un evento publicado SHALL quedar registrado antes de avisar a ventas. La nueva fecha SHALL aplicarse en eventos solo cuando ventas la confirma. Mientras tanto, el evento SHALL conservar la fecha anterior y la reprogramación SHALL quedar pendiente.
 
