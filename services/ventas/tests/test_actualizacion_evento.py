@@ -61,6 +61,12 @@ def test_reprogramacion_posterior_a_una_cancelacion_no_la_revierte(con_inventari
     assert cancelado is True and fecha == FECHA_ORIGINAL
 
 
+def test_fecha_sin_zona_horaria_responde_422_y_no_cambia_nada(con_inventario, db_session):
+    r = _actualizar(con_inventario, {"version": 2, "fecha_inicio": "2026-12-27T21:00:00"})
+    assert r.status_code == 422
+    assert _estado(db_session) == (FECHA_ORIGINAL, False, 0)
+
+
 def test_evento_sin_inventario_responde_404_y_no_crea_nada(client, db_session):
     r = _actualizar(client, {"version": 1, "cancelado": True}, evento_id=999)
     assert r.status_code == 404

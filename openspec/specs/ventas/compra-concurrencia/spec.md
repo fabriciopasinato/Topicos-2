@@ -262,6 +262,10 @@ Ventas SHALL recibir por un endpoint interno los cambios de fecha de inicio y la
 - **WHEN** eventos envía un cambio para un evento cuyo inventario ventas no tiene
 - **THEN** ventas responde 404 y no crea nada
 
+#### Scenario: Cambio con fecha sin zona horaria
+- **WHEN** eventos envía un cambio con una fecha de inicio sin zona horaria
+- **THEN** ventas responde 422 y no modifica la fecha, la cancelación ni la versión
+
 #### Scenario: Endpoint interno inaccesible desde afuera
 - **WHEN** un cliente intenta llamar al endpoint interno de actualización a través del gateway
 - **THEN** el gateway no lo expone y responde 404

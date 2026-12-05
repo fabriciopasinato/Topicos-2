@@ -35,7 +35,7 @@ class InventarioIn(BaseModel):
 
 class ActualizacionEventoIn(BaseModel):
     version: int = Field(gt=0)
-    fecha_inicio: datetime | None = None
+    fecha_inicio: AwareDatetime | None = None
     cancelado: bool = False
 
     @model_validator(mode="after")
