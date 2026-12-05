@@ -17,6 +17,10 @@ El gateway SHALL ser el único componente del backend accesible desde el host y 
 - **WHEN** llega una solicitud a un prefijo que no corresponde a ningún servicio
 - **THEN** el gateway responde 404 sin llamar a ningún microservicio
 
+#### Scenario: Ruta con caracteres no permitidos
+- **WHEN** llega una solicitud cuya ruta, después del prefijo del servicio, tiene un segmento vacío o con caracteres fuera de letras ASCII, dígitos, `-` y `_` (por ejemplo `PUT /api/ventas/../internal/eventos/1`, `..;/` o `//internal`), o tiene codificación porcentual en cualquier parte de la ruta (`%2e%2e`, `%5c`), aunque traiga un token válido
+- **THEN** el gateway responde 404 sin llamar a ningún microservicio y registra la solicitud en la bitácora
+
 ### Requirement: Descarte de headers de identidad enviados por el cliente
 El gateway SHALL eliminar los headers `X-User-Id` y `X-User-Role` que lleguen en la solicitud del cliente antes de cualquier otro procesamiento.
 
