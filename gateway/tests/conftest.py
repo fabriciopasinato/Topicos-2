@@ -36,7 +36,9 @@ except RuntimeError as error:
     pytest.exit(str(error), returncode=2)
 
 from datetime import datetime, timedelta, timezone  # noqa: E402
+from urllib.parse import unquote  # noqa: E402
 
+import anyio  # noqa: E402
 import httpx  # noqa: E402
 import jwt  # noqa: E402
 import redis  # noqa: E402
@@ -183,3 +185,49 @@ def filas_bitacora(engine_sync) -> list[dict]:
             dict(f._mapping)
             for f in conexion.execute(text("SELECT * FROM bitacora ORDER BY id"))
         ]
+
+
+def solicitud_cruda(client: TestClient, metodo: str, ruta: str, token: str | None = None,
+                    cuerpo: bytes = b"{}") -> tuple[int, bytes]:
+    """Envia la ruta sin normalizar, como la recibe uvicorn de un `curl --path-as-is`.
+
+    httpx (y por lo tanto el TestClient) elimina los segmentos `.` y `..` antes
+    de enviar, asi que el ataque no se puede reproducir con client.get/put.
+    Se arma el scope ASGI a mano y se ejecuta en el portal del TestClient.
+    """
+    camino, _, query = ruta.partition("?")
+    headers = [(b"host", b"testserver"), (b"content-type", b"application/json"),
+               (b"content-length", str(len(cuerpo)).encode())]
+    if token:
+        headers.append((b"authorization", f"Bearer {token}".encode()))
+    scope = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+        "method": metodo, "scheme": "http", "path": unquote(camino), "raw_path": camino.encode(),
+        "query_string": query.encode(), "root_path": "", "headers": headers,
+        "client": ("testclient", 50000), "server": ("testserver", 80),
+    }
+
+    async def ejecutar():
+        status, partes, terminada, enviado = 0, [], anyio.Event(), False
+
+        async def receive():
+            nonlocal enviado
+            if not enviado:
+                enviado = True
+                return {"type": "http.request", "body": cuerpo, "more_body": False}
+            await terminada.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(mensaje):
+            nonlocal status
+            if mensaje["type"] == "http.response.start":
+                status = mensaje["status"]
+            elif mensaje["type"] == "http.response.body":
+                partes.append(mensaje.get("body", b""))
+                if not mensaje.get("more_body", False):
+                    terminada.set()
+
+        await client.app(scope, receive, send)
+        return status, b"".join(partes)
+
+    return client.portal.call(ejecutar)

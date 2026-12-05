@@ -1,6 +1,6 @@
 """Cancelacion y reprogramacion: directas en borrador, por outbox en publicado."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import text
@@ -158,6 +158,18 @@ def test_reprogramacion_a_una_fecha_pasada(client, borrador, ventas):
     pasada = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     assert _reprogramar(client, borrador["id"], pasada).status_code == 422
     assert _misma_fecha(_detalle(client, borrador["id"])["fecha"], borrador["fecha"])
+
+
+def test_reprogramacion_a_una_fecha_sin_zona_horaria(client, borrador, ventas):
+    sin_zona = (datetime.now(UTC) + timedelta(days=60)).replace(tzinfo=None).isoformat()
+    assert _reprogramar(client, borrador["id"], sin_zona).status_code == 422
+    assert _misma_fecha(_detalle(client, borrador["id"])["fecha"], borrador["fecha"])
+
+
+def test_reprogramacion_a_una_fecha_con_otro_offset(client, borrador, ventas):
+    nueva = (datetime.now(UTC) + timedelta(days=60)).astimezone(timezone(timedelta(hours=-3))).isoformat()
+    r = _reprogramar(client, borrador["id"], nueva)
+    assert r.status_code == 200 and _misma_fecha(r.json()["fecha"], nueva)
 
 
 @pytest.mark.parametrize("sql", [

@@ -8,7 +8,7 @@ import redis.asyncio as aioredis
 
 from app import rate_limit
 from app.config import Settings
-from tests.conftest import TEST_REDIS_URL, token
+from tests.conftest import TEST_REDIS_URL, solicitud_cruda, token
 
 
 @pytest.fixture(autouse=True)
@@ -103,3 +103,14 @@ def test_redis_caido_deja_pasar_las_solicitudes(crear_gateway, capsys):
     client = crear_gateway(redis_url="redis://127.0.0.1:1/0")
     assert client.get("/api/eventos").status_code == 200
     assert "rate limit sin Redis" in capsys.readouterr().out
+
+
+def test_ruta_con_puntos_no_esquiva_el_limite_de_login(crear_gateway, servicios):
+    """El grupo se elige con la ruta cruda: /api/auth/../auth/login cae en
+    'general' y httpx la normalizaria a /auth/login. Alcanza con que nunca se
+    reenvie al servicio."""
+    client = crear_gateway(rate_limit_auth=1)
+    for _ in range(3):
+        status, _ = solicitud_cruda(client, "POST", "/api/auth/../auth/login", token=token())
+        assert status == 404
+    assert servicios.llamadas == []
