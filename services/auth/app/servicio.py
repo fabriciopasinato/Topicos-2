@@ -217,9 +217,18 @@ def login(session: Session, settings: Settings, efectos: Efectos, email: str, pa
         session.commit()
         raise CuentaNoActiva("email_no_verificado")
 
-    session.execute(
-        text("UPDATE users SET intentos_fallidos = 0, last_login_at = now() WHERE id = :u"), {"u": usuario.id}
-    )
+    # Filtra por el hash verificado y el estado: si un restablecimiento, cambio
+    # o bloqueo termino durante la verificacion (lenta), no se emite nada.
+    fila = session.execute(
+        text(
+            "UPDATE users SET intentos_fallidos = 0, last_login_at = now() "
+            "WHERE id = :u AND password_hash = :h AND estado = 'activa' RETURNING id"
+        ),
+        {"u": usuario.id, "h": usuario.password_hash},
+    ).first()
+    if fila is None:
+        session.rollback()
+        raise CredencialesInvalidas()
     tokens = _emitir_tokens(session, settings, usuario)
     session.commit()
     return tokens
@@ -246,17 +255,28 @@ def _registrar_intento_fallido(session, settings, efectos, usuario) -> None:
 
 def refrescar(session: Session, settings: Settings, refresh_token: str) -> Tokens:
     """Rotacion atomica: el UPDATE condicional marca el token como usado una
-    sola vez. Dos refresh simultaneos con el mismo token -> solo uno gana."""
+    sola vez. Dos refresh simultaneos con el mismo token -> solo uno gana.
+
+    La fila del usuario se bloquea antes que la del token, en el mismo orden que
+    las revocaciones (users -> refresh_tokens): una revocacion en curso o espera
+    y ve el token nuevo, o ya invalido el que se presenta. Sin deadlock."""
+    token_hash = seguridad.hash_refresh_token(refresh_token)
+    user_id = session.scalar(text("SELECT user_id FROM refresh_tokens WHERE token_hash = :h"), {"h": token_hash})
+    usuario = None
+    if user_id is not None:
+        usuario = session.scalar(
+            select(Usuario).where(Usuario.id == user_id).with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
     fila = session.execute(
         text(
             "UPDATE refresh_tokens SET used_at = now() "
             "WHERE token_hash = :h AND used_at IS NULL AND expires_at > now() "
             "RETURNING user_id"
         ),
-        {"h": seguridad.hash_refresh_token(refresh_token)},
+        {"h": token_hash},
     ).first()
-    usuario = session.get(Usuario, fila.user_id) if fila else None
-    if usuario is None or usuario.estado != ACTIVA:
+    if fila is None or usuario is None or usuario.estado != ACTIVA:
         session.rollback()
         raise RefreshInvalido()
     tokens = _emitir_tokens(session, settings, usuario)  # con el rol actual
@@ -298,9 +318,9 @@ def restablecer_contrasenia(session: Session, efectos: Efectos, token: str, nuev
     usuario = session.get(Usuario, user_id)
     _validar_contrasenia(nueva, usuario.email)  # si es invalida, el token no se gasta
 
-    if tokens_cuenta.consumir(session, token, TOKEN_RESTABLECIMIENTO) is None:
-        session.rollback()  # otro uso simultaneo del mismo token gano
-        raise TokenInvalido()
+    # Aca el orden es users -> tokens_cuenta -> refresh_tokens y en el admin
+    # users -> refresh_tokens -> tokens_cuenta. No hay deadlock porque los dos toman
+    # users primero: el que llega segundo espera ahi sin tener ningun otro lock.
     session.execute(
         text(
             "UPDATE users SET password_hash = :h, estado = 'activa', motivo_bloqueo = NULL, "
@@ -308,6 +328,9 @@ def restablecer_contrasenia(session: Session, efectos: Efectos, token: str, nuev
         ),
         {"h": seguridad.hashear_password(nueva), "u": user_id},
     )
+    if tokens_cuenta.consumir(session, token, TOKEN_RESTABLECIMIENTO) is None:
+        session.rollback()  # otro uso simultaneo del mismo token gano
+        raise TokenInvalido()
     _bloquear_sesiones(session, user_id, efectos)
     session.commit()
 
@@ -338,7 +361,18 @@ def cambiar_contrasenia(session: Session, settings: Settings, efectos: Efectos, 
     if not seguridad.verificar_password(usuario.password_hash, actual):
         raise CredencialesInvalidas()
     _validar_contrasenia(nueva, usuario.email)
-    usuario.password_hash = seguridad.hashear_password(nueva)
+    # Toma la fila del usuario antes de revocar (mismo orden de locks que login y
+    # refresh) y falla si la contrasenia o el estado cambiaron durante la verificacion.
+    fila = session.execute(
+        text(
+            "UPDATE users SET password_hash = :nuevo "
+            "WHERE id = :u AND password_hash = :verificado AND estado = 'activa' RETURNING id"
+        ),
+        {"nuevo": seguridad.hashear_password(nueva), "u": user_id, "verificado": usuario.password_hash},
+    ).first()
+    if fila is None:
+        session.rollback()
+        raise CredencialesInvalidas()
     # La marca se toma ANTES de firmar el token nuevo: su iat queda >= marca y el
     # gateway (que rechaza iat < marca) lo acepta aunque el commit cruce de segundo.
     instante = int(time.time())
