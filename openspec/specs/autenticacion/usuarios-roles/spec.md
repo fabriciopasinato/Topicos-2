@@ -340,6 +340,16 @@ Al cambiar o restablecer la contraseña y al bloquearse una cuenta, el servicio 
 - **WHEN** una cuenta se bloquea
 - **THEN** el bloqueo y la revocación de refresh tokens se completan igual y la falla queda registrada en el log
 
+#### Scenario: Login en curso durante un restablecimiento o cambio de contraseña
+- **GIVEN** un login con la contraseña anterior que ya la validó pero todavía no emitió tokens
+- **WHEN** termina en paralelo un restablecimiento o un cambio de contraseña de la cuenta
+- **THEN** el login responde el 401 genérico de credenciales inválidas y no queda ningún refresh token suyo vigente
+
+#### Scenario: Refresh en curso durante un restablecimiento
+- **GIVEN** un refresh que ya aceptó el refresh token presentado pero todavía no confirmó el par nuevo
+- **WHEN** se completa en paralelo un restablecimiento de contraseña de la cuenta
+- **THEN** el refresh token que emitió ese refresh no queda vigente
+
 ### Requirement: Auditoría de la cuenta
 Cada cuenta SHALL registrar cuándo se creó (`created_at`), cuándo cambió por última vez cualquiera de sus datos (`updated_at`, mantenido por la base ante cualquier modificación) y su último login con contraseña (`last_login_at`).
 
