@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 
 class RecintoIn(BaseModel):
@@ -33,7 +33,7 @@ class ParticipanteOut(BaseModel):
 
 class EventoIn(BaseModel):
     nombre: str = Field(min_length=1, max_length=200)
-    fecha: datetime
+    fecha: AwareDatetime
     recinto_id: int
     tipo: str = Field(min_length=1, max_length=30)
     organizador: str = Field(max_length=200)
@@ -143,4 +143,4 @@ class EventoDetalle(EventoResumen):
 
 
 class ReprogramacionIn(BaseModel):
-    fecha: datetime
+    fecha: AwareDatetime

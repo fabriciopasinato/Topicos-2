@@ -1,5 +1,7 @@
 """6.2 Gestion de eventos, sectores y zonas con autorizacion por rol y duenio."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from tests.helpers import datos_evento
@@ -90,6 +92,18 @@ def test_zona_invalida_responde_422(client, evento, sector, zona):
 def test_recinto_inexistente_responde_422(client):
     datos = datos_evento(999, nombre="X")
     assert client.post("/eventos", json=datos, headers=OWNER).status_code == 422
+
+
+def test_fecha_sin_zona_horaria_responde_422(client, recinto):
+    datos = datos_evento(recinto["id"], fecha="2030-05-01T20:00:00")
+    assert client.post("/eventos", json=datos, headers=OWNER).status_code == 422
+
+
+def test_fecha_con_offset_se_guarda_en_ese_instante(client, recinto):
+    datos = datos_evento(recinto["id"], fecha="2030-05-01T20:00:00-03:00")
+    r = client.post("/eventos", json=datos, headers=OWNER)
+    assert r.status_code == 201
+    assert datetime.fromisoformat(r.json()["fecha"]) == datetime(2030, 5, 1, 23, tzinfo=UTC)
 
 
 def test_mis_eventos_lista_solo_los_propios(client, evento, recinto):

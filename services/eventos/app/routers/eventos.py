@@ -1,7 +1,7 @@
 from contextlib import contextmanager
-from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic import AwareDatetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -71,8 +71,8 @@ def crear_recinto(datos: RecintoIn, session: Session = Depends(get_session), _: 
 @router.get("", response_model=list[EventoResumen])
 def cartelera(
     tipo: str | None = None,
-    desde: datetime | None = None,
-    hasta: datetime | None = None,
+    desde: AwareDatetime | None = None,
+    hasta: AwareDatetime | None = None,
     session: Session = Depends(get_session),
 ):
     with _errores():
