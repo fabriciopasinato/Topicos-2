@@ -49,7 +49,7 @@ context: |
     - El balanceador es un punto único de falla aceptado para el TP; documentar en el design
       cómo se resolvería en producción (nginx redundante).
 
-  Etapas (un change de OpenSpec por etapa):
+  Etapas (cada etapa se trabaja en uno o más changes de OpenSpec, uno por funcionalidad):
     I: Arquitectura base + core.
        Arquitectura base: docker-compose, Dockerfiles y red interna para front, gateway, microservicios y base.
        Core: APIs, autenticación, gestión de eventos, compra de tickets (numerados y por zona), mockups.
@@ -70,7 +70,8 @@ context: |
   Flujo de trabajo con GitHub:
     - Ramas permanentes: main (versión estable/entregable) y dev (integración).
     - Nunca se hace push directo a main ni a dev.
-    - Todo trabajo parte de dev en una rama propia (feature/<nombre>, fix/<nombre>) y vuelve por PR a dev.
+    - Todo trabajo parte de dev en una rama propia (feature/<nombre>, fix/<nombre>, chore/<nombre>) y vuelve por PR a dev.
+      chore/ es para documentación, CI, scripts o configuración que no pasan por un change de OpenSpec.
     - La única rama que puede abrir PR a main es dev, y solo cuando dev está estable.
     - Cada change de OpenSpec se trabaja en su rama feature/<change> creada desde dev.
     - Los PR deben tener los tests pasando (CI con GitHub Actions) antes del merge.

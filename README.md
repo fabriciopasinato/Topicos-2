@@ -194,7 +194,7 @@ Los tests del frontend simulan la API con MSW, así que no necesitan el backend.
 
 ### CI
 
-`.github/workflows/tests.yml` corre todos los tests (backend y frontend) y valida el `docker-compose.yml` en cada pull request. El PR tiene que estar en verde para mergear.
+Cada pull request corre los tests de backend y frontend en GitHub Actions y tiene que estar en verde para mergear. Detalle de los workflows en [CONTRIBUTE.md](CONTRIBUTE.md#ci).
 
 ## Marca y mockups
 
@@ -207,7 +207,4 @@ Los mockups son documentación de diseño: el frontend todavía no tiene la marc
 
 ## Flujo de trabajo
 
-- `main`: versión estable. `dev`: integración.
-- Todo trabajo sale de `dev` en una rama `feature/<nombre>` o `fix/<nombre>` y vuelve por PR a `dev`.
-- Solo `dev` puede abrir PR a `main`.
-- Cada PR corre los tests en CI y tiene que pasar antes del merge.
+Ramas, PR, ciclo de OpenSpec, tests exigidos, CI y convención de commits: ver [CONTRIBUTE.md](CONTRIBUTE.md).
