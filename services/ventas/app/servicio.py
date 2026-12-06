@@ -20,9 +20,10 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import (
-    ACTIVA, CANCELADA, DEVOLUCION_PENDIENTE, ESTADOS_DEVOLUCION, PAGADA,
-    Devolucion, IdempotencyKey, InventarioEvento, Orden, OrdenItem, Reserva, Ticket,
+    ACTIVA, CANCELADA, DEVOLUCION_APROBADA, DEVOLUCION_PENDIENTE, ESTADOS_DEVOLUCION, PAGADA, VENTA_AGOTADO, VENTA_DISPONIBLE,
+    VENTA_ULTIMAS, Devolucion, IdempotencyKey, InventarioEvento, Orden, OrdenItem, Reserva, Ticket,
 )
 
 log = logging.getLogger("ventas")
@@ -428,6 +429,7 @@ def pagar(session: Session, reserva_id: int, user_id: int) -> Orden:
         text("UPDATE ordenes SET total = :t WHERE id = :o"), {"t": sum(v.precio for v in vendidos), "o": orden_id}
     )
     session.commit()
+    recalcular_estado_venta_seguro(session, reserva.evento_id)
     return session.get(Orden, orden_id)
 
 
@@ -712,7 +714,7 @@ def aprobar_devolucion(session: Session, devolucion_id: int, admin_id: int,
             "UPDATE tickets "
             "SET estado = 'disponible', reserva_id = NULL, reservado_hasta = NULL, orden_id = NULL "
             "WHERE id = :ticket_id AND orden_id = :orden_id AND estado = 'vendido' "
-            "RETURNING id"
+            "RETURNING id, evento_id"
         ),
         {"ticket_id": marcada.ticket_id, "orden_id": marcada.orden_id},
     ).first()
@@ -721,6 +723,7 @@ def aprobar_devolucion(session: Session, devolucion_id: int, admin_id: int,
         raise TicketNoLiberable()
 
     session.commit()
+    recalcular_estado_venta_seguro(session, liberado.evento_id)
     return _detalle_devolucion(session, devolucion_id)
 
 
@@ -747,3 +750,123 @@ def rechazar_devolucion(session: Session, devolucion_id: int, admin_id: int,
 
     session.commit()
     return _detalle_devolucion(session, devolucion_id)
+
+
+# --- Estado de venta del evento ------------------------------------------------------
+
+def calcular_estado_venta(total: int, vendidos: int, umbral: float) -> str:
+    """Solo cuentan los tickets pagados: las reservas vencen solas y no dejan rastro."""
+    if total <= 0:
+        return VENTA_DISPONIBLE
+    if vendidos >= total:
+        return VENTA_AGOTADO
+    if vendidos >= total * umbral:
+        return VENTA_ULTIMAS
+    return VENTA_DISPONIBLE
+
+
+def recalcular_estado_venta(session: Session, evento_id: int, umbral: float | None = None) -> str | None:
+    """Transaccion corta, despues del commit del pago o de la devolucion.
+
+    FOR UPDATE sobre la fila del inventario: serializa solo los recalculos de un
+    mismo evento, y cada uno cuenta despues de obtener el lock, asi que el ultimo
+    ve todas las ventas confirmadas. Dentro de la transaccion del pago no se puede:
+    el pago ya tiene FOR SHARE sobre esta fila, y subirlo a FOR UPDATE con otros
+    pagos sosteniendo FOR SHARE produce deadlocks.
+
+    El instante es clock_timestamp() (tomado con el lock), no now(): now() es el
+    inicio de la transaccion y podria quedar antes que el de un recalculo que
+    termino primero. Devuelve el estado nuevo si cambio, o None."""
+    umbral = get_settings().umbral_ultimas if umbral is None else umbral
+    actual = session.execute(
+        text("SELECT estado_venta FROM inventario_eventos WHERE evento_id = :e FOR UPDATE"), {"e": evento_id}
+    ).scalar()
+    if actual is None:
+        session.rollback()
+        return None
+    total, vendidos = session.execute(
+        text("SELECT count(*), count(*) FILTER (WHERE estado = 'vendido') FROM tickets WHERE evento_id = :e"),
+        {"e": evento_id},
+    ).one()
+    nuevo = calcular_estado_venta(total, vendidos, umbral)
+    if nuevo == actual:
+        session.commit()
+        return None
+    session.execute(
+        text("UPDATE inventario_eventos SET estado_venta = :n, estado_venta_at = clock_timestamp() "
+             "WHERE evento_id = :e"),
+        {"n": nuevo, "e": evento_id},
+    )
+    session.commit()
+    return nuevo
+
+
+def recalcular_estado_venta_seguro(session: Session, evento_id: int) -> None:
+    """El pago o la devolucion ya estan confirmados: si el recalculo falla, se
+    registra y se corrige con la proxima venta o devolucion del evento (es idempotente)."""
+    try:
+        recalcular_estado_venta(session, evento_id)
+    except Exception:  # noqa: BLE001
+        session.rollback()
+        log.exception("no se pudo recalcular el estado de venta del evento %s", evento_id)
+
+
+def cambios_de_estado_venta(session: Session, desde, limite: int, despues_id: int | None = None) -> list:
+    """Feed para descubrimiento: eventos cuyo estado de venta cambio desde `desde`
+    (inclusive), ordenados por (estado_venta_at, evento_id). Usa el indice por
+    estado_venta_at: su costo depende de cuantos estados cambiaron, no de cuantas ventas hubo."""
+    condiciones, params = [], {"limite": limite}
+    if desde is not None and despues_id is not None:
+        condiciones.append("(estado_venta_at, evento_id) > (:desde, :despues_id)")
+        params.update(desde=desde, despues_id=despues_id)
+    elif desde is not None:
+        condiciones.append("estado_venta_at >= :desde")
+        params["desde"] = desde
+    donde = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
+    return session.execute(
+        text(f"SELECT evento_id, estado_venta, estado_venta_at FROM inventario_eventos {donde} "
+             "ORDER BY estado_venta_at, evento_id LIMIT :limite"),
+        params,
+    ).all()
+
+
+def movimientos_de_compras(session: Session, desde, limite: int, despues_id: str | None = None) -> list:
+    """Feed para descubrimiento (sus recomendaciones): compras pagadas por orden y evento,
+    y devoluciones aprobadas, ordenadas por (instante, movimiento_id).
+
+    - Compra: "o:<orden_id>:<evento_id>", con la cantidad de orden_items de esa orden y
+      ese evento. Sale de orden_items y no de tickets.orden_id: un ticket devuelto vuelve
+      al stock y pierde su orden, pero el item queda, asi releer da siempre lo mismo.
+    - Devolucion aprobada: "d:<devolucion_id>", una entrada menos, en resuelto_at.
+    Las reservas sin pagar no tienen orden, y las devoluciones pendientes o rechazadas no
+    se informan. Cada rama filtra por su indice de instante antes de unir."""
+    params: dict = {"limite": limite, "aprobada": DEVOLUCION_APROBADA}
+    filtro_orden = filtro_devolucion = siguiente = ""
+    if desde is not None:
+        params["desde"] = desde
+        filtro_orden = "AND o.created_at >= :desde"
+        filtro_devolucion = "AND d.resuelto_at >= :desde"
+        if despues_id is not None:
+            siguiente = 'WHERE (instante, movimiento_id COLLATE "C") > (:desde, :despues_id COLLATE "C")'
+            params["despues_id"] = despues_id
+    return session.execute(
+        text(f"""
+            WITH movimientos AS (
+                SELECT 'o:' || o.id || ':' || t.evento_id AS movimiento_id, o.user_id, t.evento_id,
+                       count(*)::int AS tickets, o.created_at AS instante
+                FROM ordenes o
+                JOIN orden_items oi ON oi.orden_id = o.id
+                JOIN tickets t ON t.id = oi.ticket_id
+                WHERE true {filtro_orden}
+                GROUP BY o.id, o.user_id, t.evento_id, o.created_at
+                UNION ALL
+                SELECT 'd:' || d.id, d.user_id, t.evento_id, -1, d.resuelto_at
+                FROM devoluciones d
+                JOIN tickets t ON t.id = d.ticket_id
+                WHERE d.estado = :aprobada AND d.resuelto_at IS NOT NULL {filtro_devolucion}
+            )
+            SELECT movimiento_id, user_id, evento_id, tickets, instante FROM movimientos {siguiente}
+            ORDER BY instante, movimiento_id COLLATE "C" LIMIT :limite
+        """),
+        params,
+    ).all()

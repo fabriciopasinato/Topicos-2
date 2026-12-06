@@ -29,7 +29,7 @@ def nuevo_evento(db_concurrente, ventas):
 
     def _nuevo() -> int:
         with Session(db_concurrente) as s:
-            recinto = servicio.crear_recinto(s, "Estadio", "")
+            recinto = servicio.crear_recinto(s, "Estadio", "", "La Plata", "Buenos Aires")
             evento = servicio.crear_evento(s, EventoIn(
                 nombre="Recital", fecha=datetime.now(UTC) + timedelta(days=30), recinto_id=recinto.id,
                 tipo="recital", organizador="DF",

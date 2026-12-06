@@ -86,3 +86,51 @@ def test_indice_unico_parcial_devoluciones_permite_rechazadas_y_bloquea_duplicad
     with pytest.raises(IntegrityError):
         db_session.execute(text("INSERT INTO devoluciones (orden_item_id, orden_id, ticket_id, user_id, estado) "
                                 "VALUES (1, 1, 1, 20, 'pendiente')"))
+
+
+def test_migracion_0004_calcula_el_estado_de_venta_existente(engine, alembic_config):
+    """Inventarios anteriores: uno con todo vendido queda agotado, otro con el 95 %
+    queda en ultimas y uno sin ventas queda disponible."""
+    try:
+        command.downgrade(alembic_config, "0003")
+        with engine.begin() as c:
+            for evento_id, total, vendidos in ((1, 10, 10), (2, 20, 19), (3, 5, 0)):
+                c.execute(text("INSERT INTO inventario_eventos (evento_id) VALUES (:e)"), {"e": evento_id})
+                for n in range(total):
+                    c.execute(
+                        text("INSERT INTO tickets (evento_id, zona_id, tipo_zona, precio, estado) "
+                             "VALUES (:e, 1, 'general', 10, :s)"),
+                        {"e": evento_id, "s": "vendido" if n < vendidos else "disponible"},
+                    )
+        command.upgrade(alembic_config, "head")
+        with engine.connect() as c:
+            estados = dict(c.execute(text("SELECT evento_id, estado_venta FROM inventario_eventos")).all())
+        assert estados == {1: "agotado", 2: "ultimas", 3: "disponible"}
+
+        command.downgrade(alembic_config, "0003")
+        columnas = {col["name"] for col in inspect(engine).get_columns("inventario_eventos")}
+        assert "estado_venta" not in columnas
+    finally:
+        command.upgrade(alembic_config, "head")
+        with engine.begin() as c:
+            c.execute(text("TRUNCATE inventario_eventos, tickets RESTART IDENTITY CASCADE"))
+
+
+def test_estado_de_venta_invalido(db_session):
+    db_session.execute(text("INSERT INTO inventario_eventos (evento_id) VALUES (77)"))
+    with pytest.raises(IntegrityError):
+        db_session.execute(text("UPDATE inventario_eventos SET estado_venta = 'sold-out' WHERE evento_id = 77"))
+
+
+def test_migracion_0005_indices_del_feed_de_compras(engine, alembic_config):
+    def indices():
+        i = inspect(engine)
+        return {x["name"] for t in ("ordenes", "devoluciones") for x in i.get_indexes(t)}
+
+    try:
+        command.downgrade(alembic_config, "0004")
+        assert indices().isdisjoint({"ix_ordenes_created_at", "ix_devoluciones_resuelto_at"})
+        command.upgrade(alembic_config, "head")
+        assert {"ix_ordenes_created_at", "ix_devoluciones_resuelto_at"} <= indices()
+    finally:
+        command.upgrade(alembic_config, "head")

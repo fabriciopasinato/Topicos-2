@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import { useSesion } from "../auth/sesion.jsx";
 import Campo from "../components/Campo.jsx";
 import Mensaje from "../components/Mensaje.jsx";
+import TuHistorial from "../components/TuHistorial.jsx";
 import { formatearFechaHora, PROVINCIAS } from "../datos.js";
 
 const EDITABLES = [
@@ -11,6 +13,7 @@ const EDITABLES = [
 ];
 
 export default function Perfil() {
+  const { usuario } = useSesion();
   const [perfil, setPerfil] = useState(null);
   const [datos, setDatos] = useState({});
   const [errores, setErrores] = useState({});
@@ -101,6 +104,7 @@ export default function Perfil() {
           <Link to="/perfil/contrasenia">Cambiar contraseña</Link>
         </div>
       </form>
+      {usuario?.rol === "cliente" && <TuHistorial />}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
 import Mensaje from "../components/Mensaje.jsx";
+import Relacionados from "../components/Relacionados.jsx";
 import { useSesion } from "../auth/sesion.jsx";
 import { Clasificacion, formatearFecha } from "./Cartelera.jsx";
 
@@ -96,6 +97,16 @@ export default function Evento() {
     api("/api/eventos/tipos").then(setTipos).catch(() => setTipos([]));
   }, []);
 
+  // Senal para «Para vos»: una vez por apertura, solo cliente y evento publicado.
+  // No se espera la respuesta ni se muestran errores.
+  const vistaAvisada = useRef(null);
+  const esCliente = usuario?.rol === "cliente";
+  useEffect(() => {
+    if (!evento || evento.estado !== "publicado" || !esCliente || vistaAvisada.current === evento.id) return;
+    vistaAvisada.current = evento.id;
+    api("/api/descubrimiento/vistas", { method: "POST", body: { evento_id: evento.id } }).catch(() => {});
+  }, [evento, esCliente]);
+
   function cambioSeleccion(fn) {
     clave.current = nuevaClave();
     setError("");
@@ -154,7 +165,7 @@ export default function Evento() {
     <section>
       <h1>{evento.nombre}</h1>
       <p>
-        {formatearFecha(evento.fecha)} · {evento.recinto.nombre}
+        {formatearFecha(evento.fecha)} · {[evento.recinto.nombre, evento.recinto.localidad].filter(Boolean).join(", ")}
       </p>
       <Clasificacion evento={evento} tipos={tipos} />
       {evento.descripcion && <p>{evento.descripcion}</p>}
@@ -196,6 +207,7 @@ export default function Evento() {
       </button>
         </>
       )}
+      {evento.estado === "publicado" && <Relacionados eventoId={evento.id} />}
     </section>
   );
 }

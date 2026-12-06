@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import text
 
-from tests.helpers import datos_evento
+from tests.helpers import datos_recinto, datos_evento
 
 OWNER = {"X-User-Id": "10", "X-User-Role": "event_owner"}
 CLIENTE = {"X-User-Id": "20", "X-User-Role": "cliente"}
@@ -13,7 +13,7 @@ CLIENTE = {"X-User-Id": "20", "X-User-Role": "cliente"}
 
 @pytest.fixture
 def recinto(client):
-    return client.post("/eventos/recintos", json={"nombre": "Estadio"}, headers=OWNER).json()["id"]
+    return client.post("/eventos/recintos", json=datos_recinto("Estadio"), headers=OWNER).json()["id"]
 
 
 @pytest.fixture

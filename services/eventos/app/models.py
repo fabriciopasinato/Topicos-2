@@ -9,8 +9,8 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
-    Column, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, Table, Text, UniqueConstraint,
-    func, text,
+    Column, CheckConstraint, DateTime, FetchedValue, ForeignKey, Index, Integer, Numeric, String, Table, Text,
+    UniqueConstraint, func, text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -30,6 +30,36 @@ class TipoEvento(Base):
 
     codigo: Mapped[str] = mapped_column(String(30), primary_key=True)
     nombre: Mapped[str] = mapped_column(String(100))
+
+
+# Categoria que admite cualquier genero, sin filas en genero_tipos.
+TIPO_LIBRE = "otro"
+
+genero_tipos = Table(
+    "genero_tipos",
+    Base.metadata,
+    Column("genero", ForeignKey("generos.codigo", ondelete="CASCADE"), primary_key=True),
+    Column("tipo", ForeignKey("tipos_evento.codigo", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Genero(Base):
+    """Genero de un evento (rock, stand-up, futbol). Cada uno se usa solo en
+    ciertas categorias (tipos de evento)."""
+
+    __tablename__ = "generos"
+
+    codigo: Mapped[str] = mapped_column(String(30), primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(100))
+    tipos: Mapped[list[TipoEvento]] = relationship(secondary=genero_tipos, order_by="TipoEvento.codigo")
+
+
+evento_generos = Table(
+    "evento_generos",
+    Base.metadata,
+    Column("evento_id", ForeignKey("eventos.id", ondelete="CASCADE"), primary_key=True),
+    Column("genero", ForeignKey("generos.codigo"), primary_key=True, index=True),
+)
 
 
 class Organizador(Base):
@@ -64,12 +94,16 @@ class Recinto(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(200))
     direccion: Mapped[str] = mapped_column(String(300), default="")
+    # Nulas solo en los recintos anteriores a este dato: la API las exige.
+    localidad: Mapped[str | None] = mapped_column(String(100))
+    provincia: Mapped[str | None] = mapped_column(String(60))
 
 
 class Evento(Base):
     __tablename__ = "eventos"
     __table_args__ = (
         CheckConstraint("estado IN ('borrador', 'publicado', 'cancelado')", name="ck_eventos_estado"),
+        Index("ix_eventos_actualizado_at", "actualizado_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -87,12 +121,17 @@ class Evento(Base):
     version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     version_aplicada: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     publicado_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Lo mantiene un trigger BEFORE UPDATE: alimenta el feed del indice de busqueda.
+    actualizado_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), server_onupdate=FetchedValue()
+    )
 
     recinto: Mapped[Recinto] = relationship()
     organizador: Mapped[Organizador | None] = relationship()
     participantes: Mapped[list[Participante]] = relationship(
         secondary=evento_participantes, order_by="Participante.nombre"
     )
+    generos: Mapped[list[Genero]] = relationship(secondary=evento_generos, order_by="Genero.nombre")
     sectores: Mapped[list["Sector"]] = relationship(
         back_populates="evento", cascade="all, delete-orphan", order_by="Sector.id"
     )

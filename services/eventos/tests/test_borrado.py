@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select, text
 
 from app.models import Asiento, Organizador, Participante, Sector, Zona
-from tests.helpers import datos_evento
+from tests.helpers import datos_recinto, datos_evento
 
 OWNER = {"X-User-Id": "10", "X-User-Role": "event_owner"}
 OTRO_OWNER = {"X-User-Id": "11", "X-User-Role": "event_owner"}
@@ -13,7 +13,7 @@ CLIENTE = {"X-User-Id": "20", "X-User-Role": "cliente"}
 
 @pytest.fixture
 def recinto(client):
-    return client.post("/eventos/recintos", json={"nombre": "Estadio"}, headers=OWNER).json()["id"]
+    return client.post("/eventos/recintos", json=datos_recinto("Estadio"), headers=OWNER).json()["id"]
 
 
 def _evento_con_zonas(client, recinto, **cambios) -> int:

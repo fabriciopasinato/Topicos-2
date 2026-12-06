@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 TABLAS = {
     "recintos", "eventos", "sectores", "zonas", "asientos", "tipos_evento",
     "organizadores", "participantes", "evento_participantes", "operaciones_ventas",
+    "generos", "genero_tipos", "evento_generos",
 }
 
 
@@ -122,3 +123,39 @@ def test_la_base_acepta_exactamente_los_tipos_y_estados_de_operacion(db_session)
     for tipo, estado in [("suspender", "pendiente"), ("cancelar", "fallida")]:
         with pytest.raises(IntegrityError), db_session.begin_nested():
             db_session.execute(alta, {"e": evento_id, "t": tipo, "v": 999, "s": estado})
+
+
+def test_migracion_crea_los_generos_por_categoria(db_session):
+    tipos_de = lambda codigo: {  # noqa: E731
+        t for (t,) in db_session.execute(text("SELECT tipo FROM genero_tipos WHERE genero = :g"), {"g": codigo})
+    }
+    assert tipos_de("rock") == {"recital", "festival"}
+    assert tipos_de("stand-up") == {"teatro"}
+    assert tipos_de("futbol") == {"deporte"}
+    assert tipos_de("tecnologia") == {"conferencia"}
+    # `otro` admite todos y se resuelve en codigo, sin filas.
+    assert db_session.scalar(text("SELECT count(*) FROM genero_tipos WHERE tipo = 'otro'")) == 0
+
+
+def test_trigger_actualiza_actualizado_at_en_un_update_directo(db_session):
+    _evento(db_session)
+    db_session.execute(text("ALTER TABLE eventos DISABLE TRIGGER tr_eventos_actualizado_at"))
+    db_session.execute(text("UPDATE eventos SET actualizado_at = now() - interval '1 day'"))
+    db_session.execute(text("ALTER TABLE eventos ENABLE TRIGGER tr_eventos_actualizado_at"))
+
+    db_session.execute(text("UPDATE eventos SET nombre = 'Otro nombre'"))
+    assert db_session.scalar(text("SELECT bool_and(actualizado_at = now()) FROM eventos"))
+
+
+def test_migracion_0003_deja_los_recintos_existentes_sin_localidad(engine, alembic_config):
+    try:
+        command.downgrade(alembic_config, "0002")
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO recintos (nombre) VALUES ('Viejo')"))
+        command.upgrade(alembic_config, "head")
+        with engine.connect() as c:
+            assert c.execute(text("SELECT localidad, provincia FROM recintos")).all() == [(None, None)]
+    finally:
+        command.upgrade(alembic_config, "head")
+        with engine.begin() as c:
+            c.execute(text("TRUNCATE eventos, recintos RESTART IDENTITY CASCADE"))

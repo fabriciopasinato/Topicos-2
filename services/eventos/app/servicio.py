@@ -6,15 +6,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
 
 from app.cliente_ventas import ClienteVentas, InventarioRechazado, VentasNoDisponible
 from app.identidad import Identidad
 from app.models import (
-    BORRADOR, CANCELADO, FINALIZADO, GENERAL, NUMERADA, PUBLICADO, Asiento, EstadoOperacion, Evento, OperacionVentas,
-    Organizador, Participante, Recinto, Sector, TipoEvento, TipoOperacion, Zona,
+    BORRADOR, CANCELADO, FINALIZADO, GENERAL, NUMERADA, PUBLICADO, TIPO_LIBRE, Asiento, EstadoOperacion, Evento,
+    Genero, OperacionVentas, Organizador, Participante, Recinto, Sector, TipoEvento, TipoOperacion, Zona,
 )
 from app.schemas import EventoIn, EventoPatch, ZonaIn
 
@@ -109,11 +109,39 @@ def listar_tipos(session: Session) -> list[TipoEvento]:
     return list(session.scalars(select(TipoEvento).order_by(TipoEvento.nombre)))
 
 
+def listar_generos(session: Session, tipo: str | None = None) -> list[Genero]:
+    """Con `tipo`, solo los que esa categoria admite (`otro` admite todos)."""
+    consulta = select(Genero).options(selectinload(Genero.tipos)).order_by(Genero.nombre)
+    if tipo is not None:
+        _exigir_tipo(session, tipo)
+        if tipo != TIPO_LIBRE:
+            consulta = consulta.where(Genero.tipos.any(TipoEvento.codigo == tipo))
+    return list(session.scalars(consulta))
+
+
+def _exigir_generos(session: Session, codigos: list[str], tipo: str) -> list[Genero]:
+    """Cada genero tiene que existir y corresponder a la categoria del evento."""
+    if not codigos:
+        return []
+    encontrados = {
+        g.codigo: g
+        for g in session.scalars(select(Genero).where(Genero.codigo.in_(codigos)).options(selectinload(Genero.tipos)))
+    }
+    for codigo in codigos:
+        genero = encontrados.get(codigo)
+        if genero is None:
+            raise Invalido(f"el genero '{codigo}' no existe")
+        if tipo != TIPO_LIBRE and tipo not in {t.codigo for t in genero.tipos}:
+            raise Invalido(f"el genero '{codigo}' no corresponde a la categoria '{tipo}'")
+    return [encontrados[c] for c in codigos]
+
+
 def _cargar_clasificacion():
     return (
         selectinload(Evento.recinto),
         selectinload(Evento.organizador),
         selectinload(Evento.participantes),
+        selectinload(Evento.generos),
     )
 
 
@@ -174,8 +202,8 @@ def listar_propios(session: Session, identidad: Identidad) -> list[Evento]:
     return list(session.scalars(consulta))
 
 
-def crear_recinto(session: Session, nombre: str, direccion: str) -> Recinto:
-    recinto = Recinto(nombre=nombre, direccion=direccion)
+def crear_recinto(session: Session, nombre: str, direccion: str, localidad: str, provincia: str) -> Recinto:
+    recinto = Recinto(nombre=nombre, direccion=direccion, localidad=localidad, provincia=provincia)
     session.add(recinto)
     session.commit()
     return recinto
@@ -206,6 +234,7 @@ def crear_evento(session: Session, datos: EventoIn, identidad: Identidad) -> Eve
         raise Invalido("el recinto no existe")
     try:
         _exigir_tipo(session, datos.tipo)
+        generos = _exigir_generos(session, datos.generos, datos.tipo)
         organizador = buscar_o_crear(session, Organizador, datos.organizador)
         participantes = _participantes(session, datos.participantes)
     except Invalido:
@@ -214,7 +243,7 @@ def crear_evento(session: Session, datos: EventoIn, identidad: Identidad) -> Eve
     evento = Evento(
         owner_id=identidad.user_id, nombre=datos.nombre, fecha=datos.fecha,
         recinto_id=datos.recinto_id, estado=BORRADOR, tipo=datos.tipo,
-        descripcion=datos.descripcion, organizador=organizador, participantes=participantes,
+        descripcion=datos.descripcion, organizador=organizador, participantes=participantes, generos=generos,
     )
     session.add(evento)
     session.commit()
@@ -239,6 +268,10 @@ def editar_evento(session: Session, evento_id: int, datos: EventoPatch, identida
                 setattr(evento, campo, cambios[campo])
         if "tipo" in cambios:
             evento.tipo = _exigir_tipo(session, cambios["tipo"])
+        if "tipo" in cambios or "generos" in cambios:
+            # Se valida la combinacion final: cambiar solo la categoria tambien puede dejar generos que no van.
+            codigos = cambios.get("generos", [g.codigo for g in evento.generos])
+            evento.generos = _exigir_generos(session, codigos, evento.tipo)
         if "organizador" in cambios:
             evento.organizador = buscar_o_crear(session, Organizador, cambios["organizador"])
         if "participantes" in cambios:
@@ -246,6 +279,9 @@ def editar_evento(session: Session, evento_id: int, datos: EventoPatch, identida
     except (Conflicto, Invalido):
         session.rollback()
         raise
+    if cambios:
+        # Participantes y generos viven en otras tablas: sin esto el trigger no se entera.
+        evento.actualizado_at = func.now()
     session.commit()
     return evento
 
@@ -531,3 +567,20 @@ def reprogramar(session: Session, evento_id: int, identidad: Identidad, ventas: 
         return Resultado.APLICADO
     operacion_id = _registrar_operacion(session, evento, TipoOperacion.REPROGRAMAR, fecha)
     return enviar(session, operacion_id, ventas)
+
+
+# --- Feed para el indice de busqueda (red interna) ----------------------------------
+
+def cambios_para_indice(session: Session, desde: datetime | None, limite: int,
+                        despues_id: int | None = None) -> list[Evento]:
+    """Eventos modificados desde `desde` (inclusive), ordenados por (actualizado_at, id).
+
+    Para pedir la pagina siguiente se pasa el ultimo (actualizado_at, id) recibido:
+    muchos eventos pueden compartir el mismo instante (por ejemplo, los que
+    completo la migracion), y sin el id la paginacion no avanzaria."""
+    consulta = select(Evento).options(*_cargar_clasificacion())
+    if desde is not None and despues_id is not None:
+        consulta = consulta.where(tuple_(Evento.actualizado_at, Evento.id) > tuple_(desde, despues_id))
+    elif desde is not None:
+        consulta = consulta.where(Evento.actualizado_at >= desde)
+    return list(session.scalars(consulta.order_by(Evento.actualizado_at, Evento.id).limit(limite)))

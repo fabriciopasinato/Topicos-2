@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import Buscador from "../components/Buscador.jsx";
 import Mensaje from "../components/Mensaje.jsx";
+import ParaVos from "../components/ParaVos.jsx";
 
 export function formatearFecha(iso) {
   return new Date(iso).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" });
@@ -12,6 +14,7 @@ export function Clasificacion({ evento, tipos }) {
   return (
     <p className="tenue">
       {tipo}
+      {evento.generos?.length > 0 && ` · ${evento.generos.map((g) => g.nombre).join(", ")}`}
       {evento.organizador && ` · ${evento.organizador.nombre}`}
       {evento.participantes?.length > 0 && ` · ${evento.participantes.map((p) => p.nombre).join(", ")}`}
     </p>
@@ -50,9 +53,11 @@ export default function Cartelera() {
   return (
     <section>
       <h1>Cartelera</h1>
+      <Buscador />
+      <ParaVos />
       <div className="filtros">
         <label>
-          Tipo
+          Categoría
           <select value={filtros.tipo} onChange={cambiar("tipo")}>
             <option value="">Todos</option>
             {tipos.map((t) => (
@@ -82,7 +87,7 @@ export default function Cartelera() {
                 <Link to={`/eventos/${e.id}`}>{e.nombre}</Link>
               </h2>
               <p>{formatearFecha(e.fecha)}</p>
-              <p className="tenue">{e.recinto.nombre}</p>
+              <p className="tenue">{[e.recinto.nombre, e.recinto.localidad].filter(Boolean).join(" · ")}</p>
               <Clasificacion evento={e} tipos={tipos} />
             </li>
           ))}

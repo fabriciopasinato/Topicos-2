@@ -108,19 +108,47 @@ Alcance de la Etapa III según `openspec/config.yaml`, hecho durante la Etapa I.
 - **Problemas:** el error del gateway apareció al documentar la arquitectura (`arquitectura.md`): los endpoints `/internal/*` no tenían autenticación y confiaban en que el gateway nunca los reenviara. Se reprodujo contra el entorno levantado (un cliente canceló un evento ajeno).
 - **Evidencia:** PR #26, #27, #28.
 
+## Etapa II — Recomendación y cache
+
+### 2026-12-06 — Búsqueda en lenguaje natural, relacionados y cache (PR pendiente)
+- **Hecho:** servicio nuevo `descubrimiento` con Weaviate, un contenedor de embeddings y un LLM local opcional (llama.cpp). Búsqueda en lenguaje natural con filtros visibles y quitables, eventos relacionados en el detalle, cache en Redis. En eventos: géneros por categoría (hasta 5 por evento) y localidad y provincia del recinto. En ventas: estado de venta (`disponible`, `ultimas`, `agotado`). Change `descubrimiento-busqueda-y-relacionados`.
+- **Decisiones:**
+  - El índice se alimenta con **feeds con cursor** (eventos y ventas exponen qué cambió; `descubrimiento` pregunta cada 10 s), no con outbox. Criterio: outbox cuando el destino tiene que aplicar el cambio; feed cuando arma una vista derivada que se puede reconstruir ([design §2](../openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md)). El cursor relee 30 s hacia atrás y pagina por `(instante, id)` para no perder transacciones lentas ni empates.
+  - El LLM **solo llena un esquema cerrado** (localidad, cuándo, categorías, géneros, texto). El código valida contra el catálogo, resuelve "hoy" o "este finde" a fechas y deduce la categoría desde el género ([design §4-6](../openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md)).
+  - **El diccionario primero y el LLM solo completa**, decidido después de la evaluación (ver Problemas): se consulta al LLM solo si quedan palabras sin reconocer, y de su respuesta se toma solo lo anclado en esas palabras. No puede cambiar lo que encontró el diccionario ni poner una fecha si la búsqueda no tiene una referencia temporal ([design §4](../openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md)).
+  - Imagen de embeddings **propia** (fastembed, 971 MB): la de inferencia de Weaviate ocupaba 21 GB ([design §3](../openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md)).
+  - Ningún contenedor nuevo publica puertos. El gateway tiene un timeout propio de 20 s para `descubrimiento`, porque el LLM local tarda más que los 5 s del resto.
+- **Problemas:**
+  - El borrado de Weaviate responde 204 aunque el objeto no exista, y subía la versión de la cache en cada ciclo: se verifica que exista antes de borrar.
+  - Una interpretación guardada antes de que una localidad entrara al índice quedaba 24 h sin esa localidad: la clave de la cache incluye una huella del catálogo.
+  - Evaluación de la interpretación con 20 búsquedas de ejemplo (`evaluacion/busquedas.yaml`): el diccionario acertó todos los campos en 19 (95 %, instantáneo) y Qwen2.5-1.5B local, interpretando todo, en 5 (25 %, 5,4 s de promedio): inventaba fechas que la búsqueda no dice y elegía mal la categoría. Como esos casos usan el vocabulario del diccionario, se sumaron 10 frases libres. Con los 30 casos y el modo híbrido: diccionario solo 22/30, híbrido con Qwen2.5-1.5B 23/30 (1,7 s de media; consulta al modelo en 14 casos y completa filtros en 2). El híbrido nunca queda peor que el diccionario, pero el modelo chico aporta poco. Con Qwen2.5-3B: 25/30 (5,5 s cuando se lo consulta, ~2 GB de RAM); ya no inventa fechas, y en 2 de los 5 casos que fallan propuso el género correcto pero el anclaje lo descartó porque repitió la frase en el texto libre. Se eligió Qwen2.5-3B como modelo local por defecto; el de 1.5B queda documentado para máquinas con poca RAM ([design §10](../openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md)).
+- **Evidencia:** change `descubrimiento-busqueda-y-relacionados` (design §9 con la prueba técnica de memoria), `python -m app.evaluar`.
+
+### 2026-12-06 — Recomendaciones «Para vos» (mismo PR que la búsqueda, pendiente)
+- **Hecho:** sección «Para vos» arriba de la cartelera para el cliente con sesión, con el motivo de cada recomendación. Aviso de vista al abrir el detalle de un evento publicado. Bloque «Tu historial» en «Mi perfil», con conteos y borrado. Base nueva `descubrimiento_db` y feed interno `/internal/compras` en `ventas`. Change `para-vos-recomendaciones`, en la misma rama y el mismo PR que la búsqueda para no esperar dos merges.
+- **Decisiones:**
+  - Las señales viven en **una base propia de `descubrimiento`** y no en Redis: las vistas y las búsquedas no existen en otro servicio, así que perderlas por un desalojo de la cache no es aceptable ([design §1](../openspec/changes/archive/2026-12-06-para-vos-recomendaciones/design.md)).
+  - Las compras llegan por **un feed más con cursor** desde `ventas`, con un identificador por movimiento (`o:<orden>:<evento>` o `d:<devolución>`) e `INSERT ... ON CONFLICT DO NOTHING`. Así, releer el feed no duplica nada y recomendar no depende de que `ventas` responda. Se arma desde `orden_items` y no desde `tickets.orden_id`, porque un ticket devuelto pierde su orden ([design §2](../openspec/changes/archive/2026-12-06-para-vos-recomendaciones/design.md)).
+  - **Sin LLM:** el perfil es el promedio ponderado de los vectores de lo comprado y visto. Pesos: compra 3, vista de 1 a 2, la mitad cada 30 días. Más afinidad por género y localidad, que incluye las búsquedas. Resultado explicable y determinista ([design §5](../openspec/changes/archive/2026-12-06-para-vos-recomendaciones/design.md)).
+  - De las búsquedas se guardan **solo los filtros interpretados**, nunca el texto. El cliente ve y borra su historial, y las señales de más de 180 días se borran solas.
+  - El script de inicialización de PostgreSQL pasó a ser **idempotente** (crea usuarios y bases solo si faltan) para poder crear `descubrimiento_db` en volúmenes existentes sin `down -v`.
+- **Problemas:**
+  - Recomendar un evento ya visto daba motivos como "Porque viste X" sobre el mismo X: lo ya visto también se excluye.
+  - Un evento que empieza no cambia la versión del índice, y la respuesta en cache podía seguir mostrándolo hasta 10 minutos: al leer la cache se descartan los que ya empezaron.
+- **Evidencia:** change `para-vos-recomendaciones`; tests `test_para_vos.py`, `test_recomendaciones.py`, `test_senales.py` (descubrimiento) y `test_feed_compras.py` (ventas).
+
 ---
 
 ## Pendiente
 
 Según las etapas de `openspec/config.yaml`:
 
-- Etapa II: sistema de recomendación.
-- Etapa II: cache con Redis.
-- Etapa III: colas de venta con RabbitMQ.
-- Etapa III: búsqueda avanzada.
+- Etapa II: evaluar un modelo en la nube con el modo híbrido.
+- Etapa III: colas de venta con RabbitMQ (los feeds de `descubrimiento` podrían pasar a una cola).
+- Etapa III: búsqueda avanzada (en buena parte cubierta por la búsqueda de la Etapa II).
 - Etapa III: nginx como balanceador frente a varias réplicas del gateway.
 - Etapa III: stress test, incluida la caída de una instancia del gateway bajo carga.
 
 Mejoras de seguridad postergadas:
 
-- Secreto compartido entre servicios en las rutas `/internal/*` de ventas (defensa en profundidad del fix del PR #26).
+- Secreto compartido entre servicios en las rutas `/internal/*` de ventas y eventos (defensa en profundidad del fix del PR #26). Con los feeds de `descubrimiento` hay más rutas internas.

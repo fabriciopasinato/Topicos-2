@@ -294,3 +294,92 @@ select[aria-invalid="true"] {
   display: grid;
   gap: 4px;
 }
+
+/* --- Busqueda, pastillas y estado de venta --- */
+.buscador {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+
+.buscador input {
+  flex: 1;
+}
+
+.pastillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+
+.pastilla {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie);
+}
+
+.pastilla button.quitar {
+  padding: 0 8px;
+  background: transparent;
+  color: var(--tenue);
+  border: none;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.etiqueta {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.etiqueta-agotado {
+  background: var(--error);
+  color: var(--primario-texto);
+}
+
+.etiqueta-ultimas {
+  background: var(--info);
+  color: var(--primario-texto);
+}
+
+.relacionados {
+  margin-top: 32px;
+}
+
+.para-vos {
+  margin: 16px 0 24px;
+}
+
+.motivo {
+  font-size: 0.9em;
+  font-style: italic;
+  color: var(--tenue);
+}
+
+.historial {
+  margin-top: 24px;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.opcion {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}

@@ -79,7 +79,7 @@ describe("6.2 alta y edicion", () => {
 
     await user.type(await screen.findByLabelText("Nombre"), "Borrador de prueba");
     fireEvent.change(screen.getByLabelText("Fecha y hora de inicio"), { target: { value: "2030-01-10T21:00" } });
-    await user.selectOptions(screen.getByLabelText("Tipo"), "recital");
+    await user.selectOptions(screen.getByLabelText("Categoría"), "recital");
     await user.selectOptions(screen.getByLabelText("Recinto"), "1");
     await user.type(screen.getByLabelText("Organizador"), "DF Entertainment");
     await user.type(screen.getByLabelText("Participantes (separados por coma)"), "Los Piojos, Ciro");
@@ -99,7 +99,7 @@ describe("6.2 alta y edicion", () => {
     const { user } = renderEn("/owner/eventos/nuevo");
     await user.type(await screen.findByLabelText("Nombre"), "X");
     fireEvent.change(screen.getByLabelText("Fecha y hora de inicio"), { target: { value: "2030-01-10T21:00" } });
-    await user.selectOptions(screen.getByLabelText("Tipo"), "recital");
+    await user.selectOptions(screen.getByLabelText("Categoría"), "recital");
     await user.selectOptions(screen.getByLabelText("Recinto"), "1");
     await user.type(screen.getByLabelText("Organizador"), "DF");
     await user.click(screen.getByRole("button", { name: "Crear evento" }));
@@ -109,13 +109,79 @@ describe("6.2 alta y edicion", () => {
   test("alta de un recinto desde el formulario", async () => {
     iniciarSesion("event_owner");
     catalogos();
-    capturar("post", "/api/eventos/recintos", HttpResponse.json({ id: 2, nombre: "Teatro Nuevo", direccion: "" }, { status: 201 }));
+    const altas = capturar("post", "/api/eventos/recintos", HttpResponse.json(
+      { id: 2, nombre: "Teatro Nuevo", direccion: "", localidad: "Berisso", provincia: "Buenos Aires" }, { status: 201 }));
     const { user } = renderEn("/owner/eventos/nuevo");
     await user.click(await screen.findByRole("button", { name: "Agregar un recinto" }));
     await user.type(screen.getByLabelText("Nombre del recinto"), "Teatro Nuevo");
+    expect(screen.getByRole("button", { name: "Guardar recinto" })).toBeDisabled(); // falta la localidad
+    await user.type(screen.getByLabelText("Localidad"), "Berisso");
+    await user.selectOptions(screen.getByLabelText("Provincia"), "Buenos Aires");
     await user.click(screen.getByRole("button", { name: "Guardar recinto" }));
-    expect(await screen.findByRole("option", { name: "Teatro Nuevo" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Teatro Nuevo (Berisso)" })).toBeInTheDocument();
     expect(screen.getByLabelText("Recinto")).toHaveValue("2");
+    expect(altas[0]).toMatchObject({ nombre: "Teatro Nuevo", localidad: "Berisso", provincia: "Buenos Aires" });
+  });
+
+  test("los generos dependen de la categoria y se mandan en el alta", async () => {
+    iniciarSesion("event_owner");
+    catalogos();
+    const altas = capturar("post", "/api/eventos", HttpResponse.json(BORRADOR, { status: 201 }));
+    eventoEnServidor(BORRADOR);
+    const { user } = renderEn("/owner/eventos/nuevo");
+
+    expect(await screen.findByText("Elegí una categoría para ver sus géneros.")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Categoría"), "recital");
+    expect(await screen.findByRole("checkbox", { name: "Cumbia" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Rock" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Drama" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Cumbia" }));
+    await user.type(screen.getByLabelText("Nombre"), "Noche de cumbia");
+    fireEvent.change(screen.getByLabelText("Fecha y hora de inicio"), { target: { value: "2030-01-10T21:00" } });
+    await user.selectOptions(screen.getByLabelText("Recinto"), "1");
+    await user.type(screen.getByLabelText("Organizador"), "DF");
+    await user.click(screen.getByRole("button", { name: "Crear evento" }));
+    await screen.findByRole("heading", { name: /Borrador de prueba/ });
+    expect(altas[0]).toMatchObject({ tipo: "recital", generos: ["cumbia"] });
+  });
+
+  test("cambiar la categoria quita los generos que no corresponden y avisa", async () => {
+    iniciarSesion("event_owner");
+    catalogos();
+    const { user } = renderEn("/owner/eventos/nuevo");
+    await user.selectOptions(await screen.findByLabelText("Categoría"), "recital");
+    await user.click(await screen.findByRole("checkbox", { name: "Rock" }));
+
+    await user.selectOptions(screen.getByLabelText("Categoría"), "teatro");
+    expect(await screen.findByText("Se quitó el género Rock: no corresponde a la categoría elegida.")).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: "Drama" })).not.toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Rock" })).not.toBeInTheDocument();
+  });
+
+  test("hasta 5 generos", async () => {
+    iniciarSesion("event_owner");
+    catalogos();
+    const muchos = ["A", "B", "C", "D", "E", "F"].map((n) => ({ codigo: n.toLowerCase(), nombre: `Genero ${n}`, tipos: ["recital"] }));
+    server.use(http.get(`${API}/api/eventos/generos`, () => HttpResponse.json(muchos)));
+    const { user } = renderEn("/owner/eventos/nuevo");
+    await user.selectOptions(await screen.findByLabelText("Categoría"), "recital");
+    for (const n of ["A", "B", "C", "D", "E"]) await user.click(await screen.findByRole("checkbox", { name: `Genero ${n}` }));
+    expect(screen.getByRole("checkbox", { name: "Genero F" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Genero A" })).toBeEnabled();
+  });
+
+  test("la edicion carga los generos del evento", async () => {
+    iniciarSesion("event_owner");
+    catalogos();
+    eventoEnServidor({ ...EVENTO, generos: [{ codigo: "rock", nombre: "Rock" }] });
+    const cambios = capturar("patch", "/api/eventos/1", HttpResponse.json(EVENTO));
+    const { user } = renderEn("/owner/eventos/1");
+    expect(await screen.findByRole("checkbox", { name: "Rock" })).toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "Cumbia" }));
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await screen.findByText("Cambios guardados.");
+    expect(cambios[0].generos).toEqual(["rock", "cumbia"]);
   });
 
   test("edicion de un evento publicado: sin fecha y con el recinto bloqueado", async () => {

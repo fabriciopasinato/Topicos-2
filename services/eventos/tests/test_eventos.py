@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from tests.helpers import datos_evento
+from tests.helpers import datos_recinto, datos_evento
 
 OWNER = {"X-User-Id": "10", "X-User-Role": "event_owner"}
 OTRO_OWNER = {"X-User-Id": "11", "X-User-Role": "event_owner"}
@@ -14,7 +14,7 @@ CLIENTE = {"X-User-Id": "20", "X-User-Role": "cliente"}
 
 @pytest.fixture
 def recinto(client):
-    return client.post("/eventos/recintos", json={"nombre": "Estadio"}, headers=OWNER).json()
+    return client.post("/eventos/recintos", json=datos_recinto("Estadio"), headers=OWNER).json()
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
@@ -18,6 +18,20 @@ cliente_o_admin = requiere_rol("cliente", "administrador")
 
 
 # --- Esquemas -------------------------------------------------------------------
+
+class EstadoVentaOut(BaseModel):
+    evento_id: int
+    estado_venta: str
+    estado_venta_at: datetime
+
+
+class MovimientoCompraOut(BaseModel):
+    movimiento_id: str
+    user_id: int
+    evento_id: int
+    tickets: int
+    instante: datetime
+
 
 class ZonaInventario(BaseModel):
     zona_id: int
@@ -170,6 +184,37 @@ def actualizar_evento(evento_id: int, datos: ActualizacionEventoIn, session: Ses
             session, evento_id, datos.version, datos.fecha_inicio, datos.cancelado,
         )
     return {"evento_id": evento_id, "version": datos.version, "aplicado": aplicado}
+
+
+@router.get("/internal/estado-venta", response_model=list[EstadoVentaOut])
+def feed_estado_venta(
+    desde: AwareDatetime | None = None,
+    despues_id: int | None = None,
+    limite: int = Query(default=500, ge=1, le=5000),
+    session: Session = Depends(get_session),
+):
+    """Feed de cambios del estado de venta para descubrimiento. Con (`desde`,
+    `despues_id`) se pide la pagina siguiente."""
+    return [
+        EstadoVentaOut(evento_id=f.evento_id, estado_venta=f.estado_venta, estado_venta_at=f.estado_venta_at)
+        for f in servicio.cambios_de_estado_venta(session, desde, limite, despues_id)
+    ]
+
+
+@router.get("/internal/compras", response_model=list[MovimientoCompraOut])
+def feed_compras(
+    desde: AwareDatetime | None = None,
+    despues_id: str | None = Query(default=None, max_length=80),
+    limite: int = Query(default=500, ge=1, le=5000),
+    session: Session = Depends(get_session),
+):
+    """Feed de compras pagadas y devoluciones aprobadas para las recomendaciones de
+    descubrimiento. Con (`desde`, `despues_id`) se pide la pagina siguiente."""
+    return [
+        MovimientoCompraOut(movimiento_id=f.movimiento_id, user_id=f.user_id, evento_id=f.evento_id,
+                            tickets=f.tickets, instante=f.instante)
+        for f in servicio.movimientos_de_compras(session, desde, limite, despues_id)
+    ]
 
 
 # --- Publico (via gateway) ------------------------------------------------------
