@@ -60,50 +60,66 @@ export default function Perfil() {
     }
   }
 
-  if (!perfil) return error ? <Mensaje>{error}</Mensaje> : <p>Cargando perfil…</p>;
+  if (!perfil) return error ? <Mensaje>{error}</Mensaje> : <p className="tenue">Cargando perfil…</p>;
 
   const campo = (nombre, label, props = {}) => (
     <Campo label={label} nombre={nombre} value={datos[nombre]} onChange={cambiar} error={errores[nombre]} {...props} />
   );
 
   return (
-    <section className="tarjeta">
+    <section className="pila-l">
       <h1>Mi perfil</h1>
-      <dl className="datos-fijos">
-        <dt>Email</dt><dd>{perfil.email}</dd>
-        <dt>DNI</dt><dd>{perfil.dni ?? "-"}</dd>
-        <dt>Cuenta creada</dt><dd>{formatearFechaHora(perfil.created_at)}</dd>
-        <dt>Última modificación</dt><dd>{formatearFechaHora(perfil.updated_at)}</dd>
-        <dt>Último ingreso</dt><dd>{formatearFechaHora(perfil.last_login_at)}</dd>
-      </dl>
+      <div className="perfil-layout">
+        <aside className="panel tarjeta pila">
+          <dl className="datos-fijos chico">
+            <dt>Email</dt><dd>{perfil.email}</dd>
+            <dt>DNI</dt><dd className="dato">{perfil.dni ?? "-"}</dd>
+            <dt>Cuenta creada</dt><dd className="dato">{formatearFechaHora(perfil.created_at)}</dd>
+            <dt>Última modificación</dt><dd className="dato">{formatearFechaHora(perfil.updated_at)}</dd>
+            <dt>Último ingreso</dt><dd className="dato">{formatearFechaHora(perfil.last_login_at)}</dd>
+          </dl>
+          <Link to="/perfil/contrasenia" className="btn sec ancho">
+            Cambiar contraseña
+          </Link>
+        </aside>
 
-      <form onSubmit={guardar} noValidate>
-        <div className="grilla-campos">
-          {campo("nombre", "Nombre")}
-          {campo("apellido", "Apellido")}
-          {campo("fecha_nacimiento", "Fecha de nacimiento", { type: "date" })}
-          {campo("telefono", "Teléfono", { type: "tel" })}
-          {campo("calle", "Calle")}
-          {campo("numero", "Número")}
-          {campo("piso_depto", "Piso / depto")}
-          {campo("localidad", "Localidad")}
-          <Campo label="Provincia" nombre="provincia" error={errores.provincia}>
-            <select name="provincia" value={datos.provincia} onChange={cambiar}>
-              <option value="">-</option>
-              {PROVINCIAS.map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
-          </Campo>
-          {campo("codigo_postal", "Código postal")}
-        </div>
-        <Mensaje>{error}</Mensaje>
-        <Mensaje tipo="info">{guardado}</Mensaje>
-        <div className="acciones">
-          <button type="submit">Guardar cambios</button>
-          <Link to="/perfil/contrasenia">Cambiar contraseña</Link>
-        </div>
-      </form>
+        <form onSubmit={guardar} noValidate className="panel tarjeta pila">
+          <fieldset className="pila">
+            <legend>Datos personales</legend>
+            <div className="grilla-campos">
+              {campo("nombre", "Nombre")}
+              {campo("apellido", "Apellido")}
+              {campo("fecha_nacimiento", "Fecha de nacimiento", { type: "date" })}
+              {campo("telefono", "Teléfono", { type: "tel" })}
+            </div>
+          </fieldset>
+          <fieldset className="pila">
+            <legend>Dirección</legend>
+            <div className="grilla-campos">
+              {campo("calle", "Calle")}
+              {campo("numero", "Número")}
+              {campo("piso_depto", "Piso / depto")}
+              {campo("localidad", "Localidad")}
+              <Campo label="Provincia" nombre="provincia" error={errores.provincia}>
+                <select name="provincia" value={datos.provincia} onChange={cambiar}>
+                  <option value="">-</option>
+                  {PROVINCIAS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </Campo>
+              {campo("codigo_postal", "Código postal")}
+            </div>
+          </fieldset>
+          <Mensaje>{error}</Mensaje>
+          <Mensaje tipo="info">{guardado}</Mensaje>
+          <div className="acciones">
+            <button type="submit" className="btn prim">
+              Guardar cambios
+            </button>
+          </div>
+        </form>
+      </div>
       {usuario?.rol === "cliente" && <TuHistorial />}
     </section>
   );

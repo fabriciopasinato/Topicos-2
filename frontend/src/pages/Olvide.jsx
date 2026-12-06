@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import MarcoAcceso from "../components/MarcoAcceso.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 
 export default function Olvide() {
@@ -21,29 +22,33 @@ export default function Olvide() {
 
   if (enviado) {
     return (
-      <section className="tarjeta angosta">
+      <MarcoAcceso titulo="Revisá tu email." bajada="El enlace para recuperar tu acceso vence en 30 minutos.">
         <h1>Revisá tu email</h1>
         {/* Mismo mensaje exista o no la cuenta: no revela que emails estan registrados. */}
         <p role="status">
           Si <strong>{email}</strong> está registrado, te enviamos un link para crear una contraseña nueva.
           Vence en 30 minutos.
         </p>
-        <Link to="/login">Volver a ingresar</Link>
-      </section>
+        <Link to="/login" className="btn sec">
+          Volver a ingresar
+        </Link>
+      </MarcoAcceso>
     );
   }
 
   return (
-    <section className="tarjeta angosta">
+    <MarcoAcceso titulo="Recuperá tu acceso." bajada="Te enviamos un enlace para crear una contraseña nueva.">
       <h1>Olvidé mi contraseña</h1>
       <form onSubmit={enviar}>
         <label>
-          Email
+          <span>Email</span>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <Mensaje>{error}</Mensaje>
-        <button type="submit">Enviarme el link</button>
+        <button type="submit" className="btn prim ancho">
+          Enviarme el link
+        </button>
       </form>
-    </section>
+    </MarcoAcceso>
   );
 }

@@ -4,15 +4,15 @@
 export default function Campo({ label, nombre, error, children, ...props }) {
   const idError = error ? `${nombre}-error` : undefined;
   return (
-    <div className="campo">
+    <div className={`campo${error ? " con-error" : ""}`}>
       <label>
-        {label}
+        <span>{label}</span>
         {children ?? (
           <input name={nombre} aria-invalid={Boolean(error)} aria-describedby={idError} {...props} />
         )}
       </label>
       {error && (
-        <span id={idError} className="mensaje mensaje-error" role="alert">
+        <span id={idError} className="error mensaje mensaje-error" role="alert">
           {error}
         </span>
       )}

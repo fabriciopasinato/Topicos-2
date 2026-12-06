@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import MarcoAcceso from "../components/MarcoAcceso.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 import { useSesion } from "../auth/sesion.jsx";
 
@@ -43,33 +44,36 @@ export default function Login() {
   }
 
   return (
-    <section className="tarjeta angosta">
+    <MarcoAcceso bajada="Tu entrada, en un tik. Tus compras y tus eventos te esperan.">
       <h1>Ingresar</h1>
       <Mensaje tipo="info">{location.state?.aviso}</Mensaje>
       <form onSubmit={enviar}>
         <label>
-          Email
+          <span>Email</span>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>
-          Contraseña
+          <span>Contraseña</span>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         <Mensaje>{error}</Mensaje>
         <Mensaje tipo="info">{info}</Mensaje>
         {codigo === "email_no_verificado" && (
-          <button type="button" className="secundario" onClick={reenviar}>
+          <button type="button" className="secundario ancho" onClick={reenviar}>
             Reenviar email de verificación
           </button>
         )}
-        <button type="submit" disabled={enviando}>Ingresar</button>
+        <button type="submit" className="btn prim ancho" disabled={enviando}>
+          Ingresar
+        </button>
       </form>
-      <p>
+      <p className="chico">
         <Link to="/olvide">Olvidé mi contraseña</Link>
       </p>
-      <p>
+      <hr className="separador" />
+      <p className="chico secundario">
         ¿No tenés cuenta? <Link to="/registro">Registrate</Link>
       </p>
-    </section>
+    </MarcoAcceso>
   );
 }

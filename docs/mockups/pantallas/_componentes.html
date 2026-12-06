@@ -58,7 +58,7 @@
     </div>
     <div class="panel pila">
       <h3>Insignias y mensajes</h3>
-      <div class="fila"><span class="chip">Recital</span><span class="chip violeta">Nuevo</span><span class="chip neutro">Borrador</span><span class="chip exito">Publicado</span><span class="chip error">Cancelado</span><span class="chip aviso">Pendiente</span></div>
+      <div class="fila"><span class="chip">Recital</span><span class="chip violeta">Nuevo</span><span class="chip neutro">Borrador</span><span class="chip exito">Publicado</span><span class="chip error">Agotado</span><span class="chip aviso">Últimas entradas</span><span class="chip info">Info</span></div>
       <div class="mensaje exito"><b>¡Listo!</b> Compra confirmada.</div>
       <div class="mensaje error">Email o contraseña incorrectos.</div>
       <div class="mensaje info">Tu sesión se cerró. Volvé a ingresar.</div>
@@ -67,12 +67,31 @@
   </section>
 
   <section class="pila">
-    <h2>Tarjeta de evento</h2>
+    <h2>Buscador y pastillas de filtros</h2>
+    <div class="panel pila">
+      <div class="buscador-barra"><input type="search" value="cumbia hoy en La Plata"><a href="publico-buscar.html" class="btn prim">Buscar</a></div>
+      <ul class="pastillas">
+        <li class="pastilla"><span>La Plata</span><button type="button" class="quitar">×</button></li>
+        <li class="pastilla"><span>hoy</span><button type="button" class="quitar">×</button></li>
+        <li class="pastilla"><span>Cumbia</span><button type="button" class="quitar">×</button></li>
+        <li class="pastilla"><span>Recital</span><button type="button" class="quitar">×</button></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pila">
+    <h2>Tarjeta de evento y recomendación</h2>
     <div class="grilla-3">
       <a class="tarjeta" href="publico-evento.html">
         <div class="marco"><div class="afiche a4"><div class="franjas"></div><span class="chip">Festival</span></div><div class="fecha">05<small>Feb</small></div></div>
         <div class="info"><h3>Ola Sur Fest 2027</h3><span class="lugar">Predio Costa Este · La Plata</span>
           <div class="pie"><span class="precio">Desde<b class="dato">$ 25.000</b></span><span class="btn prim chico">Comprar</span></div></div>
+      </a>
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a1"><div class="franjas"></div><span class="chip">Recital</span></div><div class="fecha">14<small>Mar</small></div></div>
+        <div class="info"><h3>Marea Alta en vivo</h3><span class="lugar">Anfiteatro Laguna Azul · La Plata</span>
+          <p class="motivo" style="margin-top:4px">Porque compraste entradas para Ola Sur Fest</p>
+          <div class="pie"><span class="chip aviso">Últimas entradas</span><span class="btn prim chico">Ver evento</span></div></div>
       </a>
     </div>
   </section>

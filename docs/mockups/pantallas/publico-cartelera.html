@@ -21,20 +21,64 @@
 <div class="solo-escritorio">
   <section class="portada">
     <div class="contenedor pila">
-      <span class="chip">Cartelera</span>
+      <span class="chip" style="justify-self:start">Cartelera</span>
       <p class="display">Tu entrada,<br>en un <span>tik</span>.</p>
-      <p style="max-width:520px;color:var(--bruma)">Recitales, teatro, deporte, festivales y conferencias. Elegí, reservá y pagá en minutos.</p>
+      <p style="max-width:540px;color:var(--bruma)">Recitales, teatro, deporte, festivales y conferencias. Buscá con tus palabras, elegí y comprá en segundos.</p>
+      <div class="buscador-barra" style="max-width:680px">
+        <input type="search" aria-label="Buscar eventos" placeholder="Por ejemplo: cumbia hoy en La Plata">
+        <a href="publico-buscar.html" class="btn prim">Buscar</a>
+      </div>
     </div>
   </section>
 
   <main class="contenedor pagina pila-l">
+
+    <section class="para-vos" aria-label="Para vos">
+      <div class="entre">
+        <div>
+          <h2>Para vos</h2>
+          <p class="secundario chico">Visible cuando hay sesión de cliente con compras, vistas o búsquedas previas.</p>
+        </div>
+        <a href="cliente-perfil.html" class="chico">Administrar tu historial →</a>
+      </div>
+      <div class="grilla-3">
+        <a class="tarjeta" href="publico-evento.html">
+          <div class="marco"><div class="afiche a1"><div class="franjas"></div><span class="chip">Recital</span></div><div class="fecha">14<small>Mar</small></div></div>
+          <div class="info">
+            <h3>Marea Alta en vivo</h3>
+            <span class="lugar">Anfiteatro Laguna Azul · La Plata</span>
+            <p class="motivo">Porque compraste entradas para Ola Sur Fest</p>
+            <div class="pie"><span class="chip aviso">Últimas entradas</span><span class="btn prim chico">Ver evento</span></div>
+          </div>
+        </a>
+        <a class="tarjeta" href="publico-evento.html">
+          <div class="marco"><div class="afiche a4"><div class="franjas"></div><span class="chip">Festival</span></div><div class="fecha">05<small>Feb</small></div></div>
+          <div class="info">
+            <h3>Ola Sur Fest 2027</h3>
+            <span class="lugar">Predio Costa Este · La Plata</span>
+            <p class="motivo">Por tus búsquedas de Rock</p>
+            <div class="pie"><span class="precio">Desde<b class="dato">$ 25.000</b></span><span class="btn prim chico">Ver evento</span></div>
+          </div>
+        </a>
+        <a class="tarjeta" href="publico-evento.html">
+          <div class="marco"><div class="afiche a2"><div class="franjas"></div><span class="chip">Teatro</span></div><div class="fecha">26<small>Feb</small></div></div>
+          <div class="info">
+            <h3>La tempestad</h3>
+            <span class="lugar">Teatro Bosque Chico · La Plata</span>
+            <p class="motivo">Porque viste Dúo Aurora acústico</p>
+            <div class="pie"><span class="precio">Desde<b class="dato">$ 18.000</b></span><span class="btn prim chico">Ver evento</span></div>
+          </div>
+        </a>
+      </div>
+    </section>
+
     <div class="entre">
       <h1>Próximos eventos</h1>
       <span class="secundario chico">6 eventos publicados</span>
     </div>
 
     <div class="panel filtros">
-      <div class="campo"><span>Tipo de evento</span>
+      <div class="campo"><span>Categoría</span>
         <div class="pestanias">
           <a class="pestania activa">Todos</a><a class="pestania">Recital</a><a class="pestania">Teatro</a>
           <a class="pestania">Deporte</a><a class="pestania">Festival</a><a class="pestania">Conferencia</a><a class="pestania">Otro</a>
@@ -47,27 +91,28 @@
     <div class="grilla-3">
       <a class="tarjeta" href="publico-evento.html">
         <div class="marco"><div class="afiche a4"><div class="franjas"></div><span class="chip">Festival</span></div><div class="fecha">05<small>Feb</small></div></div>
-        <div class="info"><h3>Ola Sur Fest 2027</h3><span class="lugar">Predio Costa Este · La Plata</span>
+        <div class="info"><h3>Ola Sur Fest 2027</h3><span class="lugar">Predio Costa Este · La Plata</span><span class="secundario chico">Festival · Indie, Rock</span>
           <div class="pie"><span class="precio">Desde<b class="dato">$ 25.000</b></span><span class="btn prim chico">Comprar</span></div></div>
       </a>
       <a class="tarjeta" href="publico-evento.html">
         <div class="marco"><div class="afiche a2"><div class="franjas"></div><span class="chip">Teatro</span></div><div class="fecha">26<small>Feb</small></div></div>
-        <div class="info"><h3>La tempestad</h3><span class="lugar">Teatro Bosque Chico · La Plata</span>
+        <div class="info"><h3>La tempestad</h3><span class="lugar">Teatro Bosque Chico · La Plata</span><span class="secundario chico">Teatro · Drama</span>
           <div class="pie"><span class="precio">Desde<b class="dato">$ 18.000</b></span><span class="btn prim chico">Comprar</span></div></div>
       </a>
       <a class="tarjeta" href="publico-evento.html">
         <div class="marco"><div class="afiche a5"><div class="franjas"></div><span class="chip">Conferencia</span></div><div class="fecha">11<small>Mar</small></div></div>
-        <div class="info"><h3>Jornada Dev Ribera 2027</h3><span class="lugar">Centro de Convenciones Ribera</span>
+        <div class="info"><h3>Jornada Dev Ribera 2027</h3><span class="lugar">Centro de Convenciones Ribera</span><span class="secundario chico">Conferencia · Tecnología</span>
           <div class="pie"><span class="precio">Desde<b class="dato">$ 12.000</b></span><span class="btn prim chico">Comprar</span></div></div>
       </a>
       <a class="tarjeta" href="publico-evento.html">
         <div class="marco"><div class="afiche a1"><div class="franjas"></div><span class="chip">Recital</span></div><div class="fecha">14<small>Mar</small></div></div>
-        <div class="info"><h3>Marea Alta en vivo</h3><span class="lugar">Anfiteatro Laguna Azul · La Plata</span>
+        <div class="info"><h3>Marea Alta en vivo</h3><span class="lugar">Anfiteatro Laguna Azul · La Plata</span><span class="secundario chico">Recital · Rock alternativo, Indie</span>
+          <span class="chip aviso" style="align-self:flex-start;margin-top:6px">Últimas entradas</span>
           <div class="pie"><span class="precio">Desde<b class="dato">$ 32.000</b></span><span class="btn prim chico">Comprar</span></div></div>
       </a>
       <a class="tarjeta" href="publico-evento.html">
         <div class="marco"><div class="afiche a3"><div class="franjas"></div><span class="chip violeta">Deporte</span></div><div class="fecha">15<small>Mar</small></div></div>
-        <div class="info"><h3>Final Liga Sur</h3><span class="lugar">Estadio Río Claro · Berisso</span>
+        <div class="info"><h3>Final Liga Sur</h3><span class="lugar">Estadio Río Claro · Berisso</span><span class="secundario chico">Deporte · Fútbol</span>
           <span class="chip aviso" style="align-self:flex-start;margin-top:6px">Nueva fecha</span>
           <div class="pie"><span class="precio">Desde<b class="dato">$ 15.000</b></span><span class="btn prim chico">Comprar</span></div></div>
       </a>
@@ -81,17 +126,17 @@
 <!-- ======================= CELULAR: feed «Descubrí» ======================= -->
 <div class="solo-celular feed">
   <nav class="feed-cabecera">
-    <a class="activa">Todos</a><a>Esta semana</a><a class="pronto">Para vos<small>Pronto</small></a>
+    <a class="activa">Todos</a><a>Esta semana</a><a href="#para-vos-mov">Para vos</a>
   </nav>
 
-  <article class="slide">
+  <article class="slide" id="para-vos-mov">
     <div class="afiche a1"><div class="franjas"></div></div>
     <div class="velo"></div>
     <span class="pista">Deslizá ↑ para ver más</span>
     <div class="textos">
-      <div class="fila"><span class="chip">Recital · Sáb 14/3</span></div>
+      <div class="fila"><span class="chip">Para vos · Recital · Sáb 14/3</span><span class="chip aviso">Últimas entradas</span></div>
       <h2>Marea Alta en vivo</h2>
-      <p class="meta">Anfiteatro Laguna Azul · La Plata<br>21:00 h · Platea numerada y Campo</p>
+      <p class="meta">Anfiteatro Laguna Azul · La Plata<br>Porque compraste entradas para Ola Sur Fest</p>
       <div class="compra"><a href="publico-evento.html" class="btn prim">Comprar</a><span class="precio">Desde<b class="dato">$ 32.000</b></span></div>
       <div class="progreso"><i></i></div>
     </div>

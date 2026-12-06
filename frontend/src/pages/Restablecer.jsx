@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
 import Campo from "../components/Campo.jsx";
+import MarcoAcceso from "../components/MarcoAcceso.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 import { useSesion } from "../auth/sesion.jsx";
 import { erroresContrasenia } from "../datos.js";
@@ -38,16 +39,18 @@ export default function Restablecer() {
 
   if (vencido) {
     return (
-      <section className="tarjeta angosta">
+      <MarcoAcceso titulo="Link vencido." bajada="Pedí uno nuevo para seguir comprando en Tik-quet.">
         <h1>El link no es válido</h1>
         <p role="alert">El link venció o ya se usó. Pedí uno nuevo.</p>
-        <Link to="/olvide">Pedir otro link</Link>
-      </section>
+        <Link to="/olvide" className="btn prim">
+          Pedir otro link
+        </Link>
+      </MarcoAcceso>
     );
   }
 
   return (
-    <section className="tarjeta angosta">
+    <MarcoAcceso titulo="Nueva contraseña." bajada="Elegí una frase larga y fácil de recordar.">
       <h1>Nueva contraseña</h1>
       <form onSubmit={enviar} noValidate>
         <Campo label="Contraseña nueva" nombre="contrasenia" type="password" value={contrasenia}
@@ -55,10 +58,10 @@ export default function Restablecer() {
         <Campo label="Repetir contraseña" nombre="repetida" type="password" value={repetida}
                onChange={(e) => setRepetida(e.target.value)} error={locales.repetida} />
         <Mensaje>{error}</Mensaje>
-        <button type="submit" disabled={!contrasenia || Object.keys(locales).length > 0}>
+        <button type="submit" className="btn prim ancho" disabled={!contrasenia || Object.keys(locales).length > 0}>
           Guardar contraseña
         </button>
       </form>
-    </section>
+    </MarcoAcceso>
   );
 }

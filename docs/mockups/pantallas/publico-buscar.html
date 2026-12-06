@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscar eventos · Mockups Tik-quet</title>
+<link rel="stylesheet" href="../css/tikquet.css">
+</head>
+<body data-rol="publico" data-actual="buscar" data-titulo="Público · Buscar eventos (/buscar · Buscar.jsx)">
+<main class="contenedor pagina pila-l">
+
+<section class="variante">
+  <div class="mk-rotulo">Búsqueda en lenguaje natural · interpretación y disponibilidad</div>
+  <div class="pila-l">
+    <div class="pila">
+      <h1>Buscar</h1>
+      <div class="buscador-barra">
+        <input type="search" aria-label="Buscar eventos" value="recitales o festivales este mes en La Plata" placeholder="Por ejemplo: cumbia hoy en La Plata">
+        <a href="publico-buscar.html" class="btn prim">Buscar</a>
+      </div>
+    </div>
+
+    <ul class="pastillas" aria-label="Filtros de la búsqueda">
+      <li class="pastilla"><span>La Plata</span><button type="button" class="quitar" aria-label="Quitar La Plata">×</button></li>
+      <li class="pastilla"><span>este mes</span><button type="button" class="quitar" aria-label="Quitar este mes">×</button></li>
+      <li class="pastilla"><span>Recital</span><button type="button" class="quitar" aria-label="Quitar Recital">×</button></li>
+      <li class="pastilla"><span>Festival</span><button type="button" class="quitar" aria-label="Quitar Festival">×</button></li>
+    </ul>
+
+    <div class="grilla-3">
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a1"><div class="franjas"></div><span class="chip">Recital</span></div><div class="fecha">14<small>Mar</small></div></div>
+        <div class="info">
+          <h3>Marea Alta en vivo</h3>
+          <span class="lugar">Anfiteatro Laguna Azul · La Plata</span>
+          <span class="secundario chico">Recital · Rock alternativo, Indie</span>
+          <div class="pie"><span class="chip aviso">Últimas entradas</span><span class="btn prim chico">Ver evento</span></div>
+        </div>
+      </a>
+
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a4"><div class="franjas"></div><span class="chip">Festival</span></div><div class="fecha">05<small>Feb</small></div></div>
+        <div class="info">
+          <h3>Ola Sur Fest 2027</h3>
+          <span class="lugar">Predio Costa Este · La Plata</span>
+          <span class="secundario chico">Festival · Indie, Electrónica</span>
+          <div class="pie"><span class="precio">Desde<b class="dato">$ 25.000</b></span><span class="btn prim chico">Ver evento</span></div>
+        </div>
+      </a>
+
+      <a class="tarjeta" href="publico-evento.html">
+        <div class="marco"><div class="afiche a1 gris"><div class="franjas"></div><span class="chip">Recital</span></div><div class="fecha">28<small>Mar</small></div></div>
+        <div class="info">
+          <h3>Noche de Jazz</h3>
+          <span class="lugar">Centro de Convenciones Ribera · La Plata</span>
+          <span class="secundario chico">Recital · Jazz</span>
+          <div class="pie"><span class="chip error">Agotado</span><span class="btn sec chico">Ver evento</span></div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">Sin resultados para los filtros</div>
+  <div class="pila">
+    <ul class="pastillas" aria-label="Filtros aplicados">
+      <li class="pastilla"><span>Rosario</span><button type="button" class="quitar" aria-label="Quitar Rosario">×</button></li>
+      <li class="pastilla"><span>Teatro</span><button type="button" class="quitar" aria-label="Quitar Teatro">×</button></li>
+    </ul>
+    <div class="vacio pila">
+      <h3 style="color:var(--tinta)">No encontramos eventos para esta búsqueda</h3>
+      <p>Probá quitando algún filtro o recorré la cartelera completa.</p>
+      <a href="publico-cartelera.html" class="btn sec" style="margin:8px auto 0">Volver a la cartelera</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<script src="../js/mockup.js"></script>
+</body>
+</html>

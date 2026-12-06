@@ -5,6 +5,7 @@ import Mensaje from "../../components/Mensaje.jsx";
 
 const TAMANIO = 20;
 const ESTADOS = { activa: "Activa", pendiente_verificacion: "Sin verificar", bloqueada: "Bloqueada" };
+const CLASE_ESTADO = { activa: "exito", pendiente_verificacion: "aviso", bloqueada: "error" };
 
 export default function AdminUsuarios() {
   const [q, setQ] = useState("");
@@ -43,16 +44,20 @@ export default function AdminUsuarios() {
   const paginas = resultado ? Math.max(1, Math.ceil(resultado.total / TAMANIO)) : 1;
 
   return (
-    <section>
-      <h1>Cuentas</h1>
-      <p><Link to="/admin/event-owners">Dar de alta un organizador</Link></p>
-      <form onSubmit={enviar} className="filtros">
-        <label>
-          Buscar
+    <section className="pila-l">
+      <div className="entre">
+        <h1>Cuentas</h1>
+        <Link to="/admin/event-owners" className="btn prim">
+          Dar de alta un organizador
+        </Link>
+      </div>
+      <form onSubmit={enviar} className="panel borde filtros">
+        <label style={{ flex: 1 }}>
+          <span>Buscar</span>
           <input type="search" placeholder="Email, apellido o DNI" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label>
-          Estado
+          <span>Estado</span>
           <select value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="">Todos</option>
             {Object.entries(ESTADOS).map(([valor, nombre]) => (
@@ -60,13 +65,15 @@ export default function AdminUsuarios() {
             ))}
           </select>
         </label>
-        <button type="submit">Buscar</button>
+        <button type="submit" className="secundario">
+          Buscar
+        </button>
       </form>
 
       <Mensaje>{error}</Mensaje>
       {resultado && (
         <>
-          <p className="tenue">{resultado.total} cuenta(s)</p>
+          <p className="tenue chico dato">{resultado.total} cuenta(s)</p>
           <table className="tabla">
             <thead>
               <tr><th>Email</th><th>Apellido y nombre</th><th>DNI</th><th>Rol</th><th>Estado</th></tr>
@@ -76,19 +83,23 @@ export default function AdminUsuarios() {
                 <tr key={u.id}>
                   <td><Link to={`/admin/usuarios/${u.id}`}>{u.email}</Link></td>
                   <td>{[u.apellido, u.nombre].filter(Boolean).join(", ") || "-"}</td>
-                  <td>{u.dni ?? "-"}</td>
+                  <td className="dato">{u.dni ?? "-"}</td>
                   <td>{u.rol}</td>
-                  <td>{ESTADOS[u.estado] ?? u.estado}</td>
+                  <td>
+                    <span className={`chip ${CLASE_ESTADO[u.estado] ?? "neutro"}`}>
+                      {ESTADOS[u.estado] ?? u.estado}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="acciones">
-            <button type="button" className="secundario" disabled={pagina <= 1} onClick={() => irA(pagina - 1)}>
+            <button type="button" className="secundario chico" disabled={pagina <= 1} onClick={() => irA(pagina - 1)}>
               Anterior
             </button>
-            <span>Página {pagina} de {paginas}</span>
-            <button type="button" className="secundario" disabled={pagina >= paginas} onClick={() => irA(pagina + 1)}>
+            <span className="dato chico">Página {pagina} de {paginas}</span>
+            <button type="button" className="secundario chico" disabled={pagina >= paginas} onClick={() => irA(pagina + 1)}>
               Siguiente
             </button>
           </div>
