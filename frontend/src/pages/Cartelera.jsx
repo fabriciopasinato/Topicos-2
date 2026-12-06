@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import { MarcoEvento } from "../components/AficheEvento.jsx";
 import Buscador from "../components/Buscador.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 import ParaVos from "../components/ParaVos.jsx";
@@ -12,7 +13,7 @@ export function formatearFecha(iso) {
 export function Clasificacion({ evento, tipos }) {
   const tipo = tipos.find((t) => t.codigo === evento.tipo)?.nombre ?? evento.tipo;
   return (
-    <p className="tenue">
+    <p className="tenue chico">
       {tipo}
       {evento.generos?.length > 0 && ` · ${evento.generos.map((g) => g.nombre).join(", ")}`}
       {evento.organizador && ` · ${evento.organizador.nombre}`}
@@ -51,13 +52,23 @@ export default function Cartelera() {
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }));
 
   return (
-    <section>
-      <h1>Cartelera</h1>
-      <Buscador />
+    <section className="pila-l">
+      <div className="portada oscuro pila">
+        <span className="chip" style={{ justifySelf: "start" }}>
+          Tu entrada, en un tik.
+        </span>
+        <h1>Cartelera</h1>
+        <p className="bajada">
+          Recitales, teatro, deporte, festivales y conferencias. Elegí, reservá y pagá en segundos.
+        </p>
+        <Buscador />
+      </div>
+
       <ParaVos />
-      <div className="filtros">
+
+      <div className="panel borde filtros">
         <label>
-          Categoría
+          <span>Categoría</span>
           <select value={filtros.tipo} onChange={cambiar("tipo")}>
             <option value="">Todos</option>
             {tipos.map((t) => (
@@ -68,29 +79,42 @@ export default function Cartelera() {
           </select>
         </label>
         <label>
-          Desde
+          <span>Desde</span>
           <input type="date" value={filtros.desde} onChange={cambiar("desde")} />
         </label>
         <label>
-          Hasta
+          <span>Hasta</span>
           <input type="date" value={filtros.hasta} onChange={cambiar("hasta")} />
         </label>
       </div>
+
       <Mensaje>{error}</Mensaje>
-      {!eventos && !error && <p>Cargando cartelera…</p>}
-      {eventos && eventos.length === 0 && <p>No hay eventos publicados por ahora.</p>}
+      {!eventos && !error && <p className="tenue">Cargando cartelera…</p>}
+      {eventos && eventos.length === 0 && (
+        <div className="vacio">
+          <p>No hay eventos publicados por ahora.</p>
+        </div>
+      )}
       {eventos && eventos.length > 0 && (
         <ul className="grilla-eventos">
-          {eventos.map((e) => (
-            <li key={e.id} className="tarjeta">
-              <h2>
-                <Link to={`/eventos/${e.id}`}>{e.nombre}</Link>
-              </h2>
-              <p>{formatearFecha(e.fecha)}</p>
-              <p className="tenue">{[e.recinto.nombre, e.recinto.localidad].filter(Boolean).join(" · ")}</p>
-              <Clasificacion evento={e} tipos={tipos} />
-            </li>
-          ))}
+          {eventos.map((e) => {
+            const nombreTipo = tipos.find((t) => t.codigo === e.tipo)?.nombre ?? e.tipo;
+            return (
+              <li key={e.id} className="tarjeta tarjeta-evento">
+                <MarcoEvento tipo={e.tipo} etiqueta={nombreTipo} fecha={e.fecha} />
+                <div className="info">
+                  <h2>
+                    <Link to={`/eventos/${e.id}`}>{e.nombre}</Link>
+                  </h2>
+                  <p className="dato chico">{formatearFecha(e.fecha)}</p>
+                  <p className="lugar tenue">
+                    {[e.recinto.nombre, e.recinto.localidad].filter(Boolean).join(" · ")}
+                  </p>
+                  <Clasificacion evento={e} tipos={tipos} />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

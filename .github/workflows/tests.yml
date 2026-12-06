@@ -192,6 +192,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Verificar enlaces y recursos de mockups
+        working-directory: .
+        run: python3 docs/mockups/fuente/generar_mockups.py --verificar
 
   compose:
     name: docker compose config

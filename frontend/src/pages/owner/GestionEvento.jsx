@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, mensajeDeError } from "../../api/client.js";
 import Mensaje from "../../components/Mensaje.jsx";
 import { formatearFecha } from "../Cartelera.jsx";
 import FormularioEvento from "./FormularioEvento.jsx";
 import Zonas from "./Zonas.jsx";
 import { aIso, mensaje, NOMBRE_ESTADO, puede, textoPendiente } from "./comun.js";
+
+const CLASE_ESTADO = {
+  publicado: "exito",
+  cancelado: "error",
+  borrador: "neutro",
+  finalizado: "neutro",
+};
 
 function Confirmable({ etiqueta, pregunta, confirmar }) {
   const [preguntando, setPreguntando] = useState(false);
@@ -19,10 +26,10 @@ function Confirmable({ etiqueta, pregunta, confirmar }) {
   return (
     <span className="acciones">
       <span>{pregunta}</span>
-      <button type="button" onClick={() => { setPreguntando(false); confirmar(); }}>
+      <button type="button" className="peligro chico" onClick={() => { setPreguntando(false); confirmar(); }}>
         Sí, {etiqueta.toLowerCase()}
       </button>
-      <button type="button" className="secundario" onClick={() => setPreguntando(false)}>
+      <button type="button" className="secundario chico" onClick={() => setPreguntando(false)}>
         No
       </button>
     </span>
@@ -87,56 +94,64 @@ export default function GestionEvento() {
     }
   }
 
-  if (!evento) return error ? <Mensaje>{error}</Mensaje> : <p>Cargando evento…</p>;
+  if (!evento) return error ? <Mensaje>{error}</Mensaje> : <p className="tenue">Cargando evento…</p>;
 
   return (
-    <section>
-      <h1>
-        {evento.nombre} <span className="estado">{NOMBRE_ESTADO[evento.estado] ?? evento.estado}</span>
-      </h1>
-      <p>
-        {formatearFecha(evento.fecha)} · {evento.recinto.nombre}
-      </p>
-      {evento.operaciones_pendientes.map((op, i) => (
-        <Mensaje key={i} tipo="info">
-          {textoPendiente(op)}
-        </Mensaje>
-      ))}
-      <Mensaje>{error}</Mensaje>
-      <Mensaje tipo="info">{aviso}</Mensaje>
+    <section className="pila-l">
+      <div className="panel tarjeta pila">
+        <Link to="/owner" className="chico">
+          ← Mis eventos
+        </Link>
+        <h1>
+          {evento.nombre}{" "}
+          <span className={`chip estado ${CLASE_ESTADO[evento.estado] ?? "neutro"}`}>
+            {NOMBRE_ESTADO[evento.estado] ?? evento.estado}
+          </span>
+        </h1>
+        <p className="tenue">
+          {formatearFecha(evento.fecha)} · {evento.recinto.nombre}
+        </p>
+        {evento.operaciones_pendientes.map((op, i) => (
+          <Mensaje key={i} tipo="info">
+            {textoPendiente(op)}
+          </Mensaje>
+        ))}
+        <Mensaje>{error}</Mensaje>
+        <Mensaje tipo="info">{aviso}</Mensaje>
 
-      <div className="acciones">
-        {puede(evento, "publicar") && (
-          <button type="button" onClick={publicar}>
-            Publicar
-          </button>
-        )}
-        {puede(evento, "cancelar") && (
-          <Confirmable
-            etiqueta="Cancelar evento"
-            pregunta="Se cancela el evento y ventas deja de vender sus entradas. ¿Seguro?"
-            confirmar={cancelar}
-          />
-        )}
-        {puede(evento, "borrar") && (
-          <Confirmable etiqueta="Borrar borrador" pregunta="Se borra el evento con sus zonas. ¿Seguro?" confirmar={borrar} />
+        <div className="acciones">
+          {puede(evento, "publicar") && (
+            <button type="button" className="btn prim" onClick={publicar}>
+              Publicar
+            </button>
+          )}
+          {puede(evento, "cancelar") && (
+            <Confirmable
+              etiqueta="Cancelar evento"
+              pregunta="Se cancela el evento y ventas deja de vender sus entradas. ¿Seguro?"
+              confirmar={cancelar}
+            />
+          )}
+          {puede(evento, "borrar") && (
+            <Confirmable etiqueta="Borrar borrador" pregunta="Se borra el evento con sus zonas. ¿Seguro?" confirmar={borrar} />
+          )}
+        </div>
+
+        {puede(evento, "reprogramar") && (
+          <div className="acciones">
+            <label>
+              <span>Nueva fecha y hora</span>
+              <input type="datetime-local" value={nuevaFecha} onChange={(e) => setNuevaFecha(e.target.value)} />
+            </label>
+            <button type="button" className="secundario" disabled={!nuevaFecha} onClick={reprogramar}>
+              Reprogramar
+            </button>
+          </div>
         )}
       </div>
 
-      {puede(evento, "reprogramar") && (
-        <div className="acciones">
-          <label>
-            Nueva fecha y hora
-            <input type="datetime-local" value={nuevaFecha} onChange={(e) => setNuevaFecha(e.target.value)} />
-          </label>
-          <button type="button" disabled={!nuevaFecha} onClick={reprogramar}>
-            Reprogramar
-          </button>
-        </div>
-      )}
-
       {puede(evento, "editar") && (
-        <section className="angosta">
+        <section className="panel tarjeta media pila" style={{ margin: 0 }}>
           <h2>Datos del evento</h2>
           <FormularioEvento key={evento.id} evento={evento} alGuardar={setEvento} />
         </section>

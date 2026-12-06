@@ -37,7 +37,7 @@ export default function TuHistorial() {
   }
 
   return (
-    <section aria-labelledby="titulo-historial" className="tarjeta historial">
+    <section aria-labelledby="titulo-historial" className="panel tarjeta historial">
       <h2 id="titulo-historial">Tu historial</h2>
       <p className="tenue">
         Lo usamos para recomendarte eventos en «Para vos». De tus búsquedas guardamos solo las categorías, los
@@ -45,10 +45,10 @@ export default function TuHistorial() {
       </p>
       <Mensaje>{error}</Mensaje>
       <Mensaje tipo="info">{aviso}</Mensaje>
-      {!historial && !error && <p>Cargando historial…</p>}
+      {!historial && !error && <p className="tenue">Cargando historial…</p>}
       {historial && (
         <>
-          <p>
+          <p className="dato chico">
             {plural(historial.vistas, "evento visto", "eventos vistos")} ·{" "}
             {plural(historial.busquedas, "búsqueda", "búsquedas")}
           </p>
@@ -68,17 +68,19 @@ export default function TuHistorial() {
             (confirmando ? (
               <div className="acciones">
                 <span>¿Borrar tus vistas y búsquedas? Tus compras anteriores también dejan de usarse para recomendarte.</span>
-                <button type="button" onClick={borrar} disabled={borrando}>
+                <button type="button" className="peligro chico" onClick={borrar} disabled={borrando}>
                   Sí, borrar
                 </button>
-                <button type="button" className="secundario" onClick={() => setConfirmando(false)}>
+                <button type="button" className="secundario chico" onClick={() => setConfirmando(false)}>
                   Cancelar
                 </button>
               </div>
             ) : (
-              <button type="button" className="secundario" onClick={() => setConfirmando(true)}>
-                Borrar mi historial
-              </button>
+              <div>
+                <button type="button" className="secundario chico" onClick={() => setConfirmando(true)}>
+                  Borrar mi historial
+                </button>
+              </div>
             ))}
         </>
       )}

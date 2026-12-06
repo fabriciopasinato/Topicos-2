@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import AficheEvento from "../components/AficheEvento.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 import Relacionados from "../components/Relacionados.jsx";
 import { useSesion } from "../auth/sesion.jsx";
@@ -10,6 +11,8 @@ const AVISO_NO_A_LA_VENTA = {
   cancelado: "Este evento fue cancelado.",
   finalizado: "Este evento ya comenzó: la venta está cerrada.",
 };
+
+const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
 function nuevaClave() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -35,28 +38,44 @@ function MapaDeAsientos({ zona, seleccion, alternar }) {
   }, [zona]);
 
   return (
-    <div className="mapa" aria-label={`Asientos de ${zona.nombre}`}>
-      {filas.map(([fila, asientos]) => (
-        <div key={fila} className="fila">
-          <span className="nombre-fila">{fila}</span>
-          {asientos.map((a) => {
-            const elegido = seleccion.has(a.ticket_id);
-            return (
-              <button
-                key={a.ticket_id}
-                type="button"
-                className={`asiento ${elegido ? "elegido" : ""}`}
-                disabled={!a.disponible}
-                aria-pressed={elegido}
-                aria-label={`Asiento ${a.fila}-${a.numero}${a.disponible ? "" : " no disponible"}`}
-                onClick={() => alternar(a.ticket_id)}
-              >
-                {a.numero}
-              </button>
-            );
-          })}
-        </div>
-      ))}
+    <div className="pila">
+      <div className="escenario" aria-hidden="true">
+        Escenario
+      </div>
+      <div className="mapa" aria-label={`Asientos de ${zona.nombre}`}>
+        {filas.map(([fila, asientos]) => (
+          <div key={fila} className="fila">
+            <span className="nombre-fila">{fila}</span>
+            {asientos.map((a) => {
+              const elegido = seleccion.has(a.ticket_id);
+              return (
+                <button
+                  key={a.ticket_id}
+                  type="button"
+                  className={`asiento ${elegido ? "elegido" : ""}`}
+                  disabled={!a.disponible}
+                  aria-pressed={elegido}
+                  aria-label={`Asiento ${a.fila}-${a.numero}${a.disponible ? "" : " no disponible"}`}
+                  onClick={() => alternar(a.ticket_id)}
+                >
+                  {a.numero}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="leyenda" aria-hidden="true">
+        <span>
+          <i className="asiento-muestra" /> Libre
+        </span>
+        <span>
+          <i className="asiento-muestra elegido" /> Elegido
+        </span>
+        <span>
+          <i className="asiento-muestra ocupado" /> Ocupado
+        </span>
+      </div>
     </div>
   );
 }
@@ -157,56 +176,83 @@ export default function Evento() {
     }
   }
 
-  if (!evento) return error ? <Mensaje>{error}</Mensaje> : <p>Cargando evento…</p>;
+  if (!evento) return error ? <Mensaje>{error}</Mensaje> : <p className="tenue">Cargando evento…</p>;
 
   const aviso = AVISO_NO_A_LA_VENTA[evento.estado];
+  const nombreTipo = tipos.find((t) => t.codigo === evento.tipo)?.nombre ?? evento.tipo;
+  const fechaObj = new Date(evento.fecha);
+  const fechaValida = !Number.isNaN(fechaObj.getTime());
 
   return (
-    <section>
-      <h1>{evento.nombre}</h1>
-      <p>
-        {formatearFecha(evento.fecha)} · {[evento.recinto.nombre, evento.recinto.localidad].filter(Boolean).join(", ")}
-      </p>
-      <Clasificacion evento={evento} tipos={tipos} />
-      {evento.descripcion && <p>{evento.descripcion}</p>}
+    <section className="pila-l">
+      <div className="cabecera-evento">
+        <AficheEvento tipo={evento.tipo} etiqueta={nombreTipo} gris={Boolean(aviso)} />
+        <div className="pila">
+          <Link to="/" className="chico">
+            ← Volver a la cartelera
+          </Link>
+          <h1>{evento.nombre}</h1>
+          <div className="bloque-fecha">
+            {fechaValida && (
+              <div className="dia" aria-hidden="true">
+                {String(fechaObj.getDate()).padStart(2, "0")}
+                <small>{MESES[fechaObj.getMonth()]}</small>
+              </div>
+            )}
+            <p>
+              {formatearFecha(evento.fecha)} ·{" "}
+              {[evento.recinto.nombre, evento.recinto.localidad, evento.recinto.provincia].filter(Boolean).join(", ")}
+            </p>
+          </div>
+          <Clasificacion evento={evento} tipos={tipos} />
+          {evento.descripcion && <p>{evento.descripcion}</p>}
+        </div>
+      </div>
+
       {aviso && <Mensaje tipo="info">{aviso}</Mensaje>}
+
       {!aviso && (
-        <>
+        <div className="pila">
+          {zonas.map((z) => (
+            <article key={z.id} className="panel tarjeta pila">
+              <div className="entre">
+                <h2>
+                  {z.sector} · {z.nombre}
+                </h2>
+                <span className="chip neutro">{z.tipo === "numerada" ? "Numerada" : "General"}</span>
+              </div>
+              <p className="tenue dato chico">
+                ${z.precio} por entrada · {z.disp.disponibles} disponibles
+              </p>
+              {z.tipo === "numerada" ? (
+                <MapaDeAsientos zona={z} seleccion={asientos} alternar={alternar} />
+              ) : (
+                <label className="angosta" style={{ margin: 0 }}>
+                  <span>Cantidad para {z.nombre}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max={z.disp.disponibles}
+                    value={cantidades[z.id] ?? 0}
+                    onChange={(e) => {
+                      const valor = Math.max(0, Number(e.target.value) || 0);
+                      cambioSeleccion(() => setCantidades((prev) => ({ ...prev, [z.id]: valor })));
+                    }}
+                  />
+                </label>
+              )}
+            </article>
+          ))}
 
-      {zonas.map((z) => (
-        <article key={z.id} className="tarjeta">
-          <h2>
-            {z.sector} · {z.nombre}
-          </h2>
-          <p className="tenue">
-            ${z.precio} por entrada · {z.disp.disponibles} disponibles
-          </p>
-          {z.tipo === "numerada" ? (
-            <MapaDeAsientos zona={z} seleccion={asientos} alternar={alternar} />
-          ) : (
-            <label>
-              Cantidad para {z.nombre}
-              <input
-                type="number"
-                min="0"
-                max={z.disp.disponibles}
-                value={cantidades[z.id] ?? 0}
-                onChange={(e) => {
-                  const valor = Math.max(0, Number(e.target.value) || 0);
-                  cambioSeleccion(() => setCantidades((prev) => ({ ...prev, [z.id]: valor })));
-                }}
-              />
-            </label>
-          )}
-        </article>
-      ))}
-
-      <Mensaje>{error}</Mensaje>
-      <button type="button" disabled={total === 0 || enviando} onClick={reservar}>
-        Reservar{total > 0 ? ` (${total})` : ""}
-      </button>
-        </>
+          <Mensaje>{error}</Mensaje>
+          <div className="acciones">
+            <button type="button" className="btn prim" disabled={total === 0 || enviando} onClick={reservar}>
+              Reservar{total > 0 ? ` (${total})` : ""}
+            </button>
+          </div>
+        </div>
       )}
+
       {evento.estado === "publicado" && <Relacionados eventoId={evento.id} />}
     </section>
   );

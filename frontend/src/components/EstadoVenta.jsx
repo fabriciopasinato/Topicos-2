@@ -1,7 +1,12 @@
-const ETIQUETAS = { agotado: "Agotado", ultimas: "Últimas entradas" };
+const ETIQUETAS = {
+  agotado: { texto: "Agotado", clase: "error" },
+  ultimas: { texto: "Últimas entradas", clase: "aviso" },
+};
 
 /** "Agotado" o "Últimas entradas"; nada si hay entradas disponibles. */
 export default function EstadoVenta({ estado }) {
-  const texto = ETIQUETAS[estado];
-  return texto ? <span className={`etiqueta etiqueta-${estado}`}>{texto}</span> : null;
+  const conf = ETIQUETAS[estado];
+  return conf ? (
+    <span className={`chip ${conf.clase} etiqueta etiqueta-${estado}`}>{conf.texto}</span>
+  ) : null;
 }

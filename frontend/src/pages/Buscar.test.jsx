@@ -103,8 +103,8 @@ describe("busqueda en lenguaje natural", () => {
       resultados: [resultado(1, "Pocas entradas", "ultimas"), resultado(2, "Hay lugar"), resultado(3, "Sin entradas", "agotado")],
     });
     renderEn("/buscar?q=cumbia");
-    expect(await screen.findByText("Últimas entradas")).toBeInTheDocument();
-    expect(screen.getByText("Agotado")).toBeInTheDocument();
+    expect(await screen.findByText("Últimas entradas")).toHaveClass("chip", "aviso");
+    expect(screen.getByText("Agotado")).toHaveClass("chip", "error");
     const nombres = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(nombres).toEqual(["Pocas entradas", "Hay lugar", "Sin entradas"]);
   });

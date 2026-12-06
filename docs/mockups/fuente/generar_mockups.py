@@ -25,8 +25,10 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from playwright.sync_api import Page, sync_playwright
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, sync_playwright
 
 AQUI = Path(__file__).resolve().parent
 MOCKUPS = AQUI.parent
@@ -60,12 +62,16 @@ ROLES = {
 }
 
 LISTA = [
-    Pantalla("publico-cartelera.html", "publico", "Cartelera", "/", "pages/Cartelera.jsx",
-             "En escritorio, grilla de tarjetas con filtros por tipo y fechas. En celular, el feed vertical «Descubrí» "
-             "en oscuro. «Para vos» queda como próximamente: las recomendaciones son de la Etapa II."),
-    Pantalla("publico-evento.html", "publico", "Detalle del evento", "/eventos/:id", "pages/Evento.jsx",
-             "Mapa de la zona numerada (libre, elegido, ocupado) y cantidad para la zona general. Resumen con total "
-             "y reserva por 5 minutos. Variantes: visitante sin sesión y evento cancelado."),
+    Pantalla("publico-cartelera.html", "publico", "Cartelera y Para vos", "/", "pages/Cartelera.jsx · components/ParaVos.jsx",
+             "En escritorio, portada con buscador en lenguaje natural, sección «Para vos» con motivos para cliente "
+             "con sesión y grilla con filtros por categoría y fechas. En celular, feed vertical «Descubrí» en oscuro."),
+    Pantalla("publico-buscar.html", "publico", "Buscar eventos", "/buscar", "pages/Buscar.jsx · components/Buscador.jsx",
+             "Búsqueda en lenguaje natural con pastillas removibles de filtros interpretados, resultados con chips "
+             "de estado de venta (Últimas entradas y Agotado) y variante sin resultados."),
+    Pantalla("publico-evento.html", "publico", "Detalle del evento y relacionados", "/eventos/:id",
+             "pages/Evento.jsx · components/Relacionados.jsx",
+             "Géneros, localidad y provincia, mapa de zona numerada, cantidad para zona general, sección «Relacionados» "
+             "y variantes visitante sin sesión y evento cancelado."),
     Pantalla("publico-login.html", "publico", "Ingresar", "/login", "pages/Login.jsx",
              "Estados: credenciales incorrectas (también cuenta bloqueada, sin revelarlo), email sin verificar con "
              "reenvío, y aviso de sesión cerrada."),
@@ -83,9 +89,10 @@ LISTA = [
     Pantalla("cliente-compras.html", "cliente", "Mis compras y devoluciones", "/compras", "pages/Compras.jsx",
              "Órdenes con sus entradas en el formato del manual. Pedido de devolución con motivo y sus estados: "
              "pendiente, aprobada y rechazada."),
-    Pantalla("cliente-perfil.html", "cliente", "Mi perfil", "/perfil", "pages/Perfil.jsx",
-             "Datos fijos y auditoría, formulario editable con error de campo. Variante: perfil incompleto de un "
-             "event owner o admin."),
+    Pantalla("cliente-perfil.html", "cliente", "Mi perfil y Tu historial", "/perfil",
+             "pages/Perfil.jsx · components/TuHistorial.jsx",
+             "Datos fijos y auditoría, formulario editable con error de campo, tarjeta «Tu historial» con conteos, "
+             "últimos eventos vistos y borrado con confirmación, y variante de perfil incompleto."),
     Pantalla("cliente-contrasenia.html", "cliente", "Cambiar contraseña", "/perfil/contrasenia",
              "pages/CambiarContrasenia.jsx",
              "Contraseña actual incorrecta (error en el campo, la sesión sigue) y cambio exitoso."),
@@ -94,7 +101,8 @@ LISTA = [
              "la fecha nueva."),
     Pantalla("owner-evento-form.html", "owner", "Crear y editar evento", "/owner/eventos/nuevo",
              "pages/owner/NuevoEvento.jsx · FormularioEvento.jsx",
-             "Datos del evento, recinto con alta en el momento, tipo, organizador y participantes."),
+             "Datos del evento, categoría y géneros (hasta 5), recinto con alta en el momento (localidad y provincia), "
+             "organizador, participantes y aviso al cambiar de categoría."),
     Pantalla("owner-zonas.html", "owner", "Sectores y zonas", "/owner/eventos/:id", "pages/owner/Zonas.jsx",
              "Sectores con zonas numeradas (filas y asientos por fila) y generales (capacidad), con precio."),
     Pantalla("owner-gestion.html", "owner", "Gestión del evento", "/owner/eventos/:id",
@@ -154,9 +162,13 @@ def verificar_enlaces(estricto: bool = True) -> None:
     for ref in set(re.findall(r'"([a-z-]+\.html)"', js)):
         if not (PANTALLAS / ref).exists():
             faltan.append(f"js/mockup.js -> {ref}")
+    declaradas = {p.archivo for p in LISTA}
     for p in LISTA:
         if not (PANTALLAS / p.archivo).exists():
             faltan.append(f"pantalla declarada sin archivo: {p.archivo}")
+    for archivo in sorted(PANTALLAS.glob("*.html")):
+        if archivo.name != "_componentes.html" and archivo.name not in declaradas:
+            faltan.append(f"pantalla HTML sin registrar en LISTA: {archivo.name}")
     if faltan:
         raise ErrorMockups("Enlaces o recursos que no existen:\n  " + "\n  ".join(faltan))
 
@@ -206,6 +218,8 @@ def capturar(page: Page, archivo: Path, salida: Path, tramo: int, calidad: int =
 
 
 def capturar_todo(destino: Path, lista: list[Pantalla] = LISTA, miniaturas: bool = True) -> dict[str, dict[str, list[Path]]]:
+    from playwright.sync_api import sync_playwright
+
     capturas: dict[str, dict[str, list[Path]]] = {}
     with sync_playwright() as pw:
         navegador = pw.chromium.launch()
@@ -295,7 +309,7 @@ def armar_presentacion(capturas: dict, destino: Path) -> Path:
     n += 1
     hojas.append(
         f'<section class="hoja portada"><img src="{logo}" alt="Tik-quet">'
-        f'<span class="chip">Etapa I · Mockups</span><h1>Mockups de pantallas</h1>'
+        f'<span class="chip">Mockups · Tik-quet</span><h1>Mockups de pantallas</h1>'
         f'<p>Todas las pantallas de la ticketera con la marca Tik-quet aplicada, por rol, en escritorio (1280 px) '
         f'y celular (390 px). Datos, eventos y códigos ficticios.</p>{pie(f"{n} / {total}")}</section>'
     )
@@ -334,6 +348,8 @@ def armar_presentacion(capturas: dict, destino: Path) -> Path:
 
 
 def imprimir(presentacion: Path, revisar: Path | None = None) -> None:
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as pw:
         navegador = pw.chromium.launch()
         page = navegador.new_page()
@@ -353,6 +369,7 @@ def imprimir(presentacion: Path, revisar: Path | None = None) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--verificar", action="store_true", help="solo verificar enlaces, recursos y lista de pantallas")
     parser.add_argument("--capturas", type=Path, help="solo capturar las pantallas en este directorio (para revisar)")
     parser.add_argument("--solo", nargs="+", help="con --capturas: archivos de pantalla a capturar")
     parser.add_argument("--revisar", type=Path, help="además del PDF, guardar una imagen por página en este directorio")
@@ -360,6 +377,9 @@ def main() -> int:
     try:
         print("1/3 verificando enlaces y recursos...")
         verificar_enlaces(estricto=not args.capturas)
+        if args.verificar:
+            print(f"verificación OK ({len(LISTA)} pantallas registradas)")
+            return 0
         if args.capturas:
             lista = [p for p in LISTA if not args.solo or p.archivo in args.solo]
             args.capturas.mkdir(parents=True, exist_ok=True)

@@ -24,7 +24,7 @@ export default function Buscador({ inicial = "" }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      <button type="submit" disabled={!q.trim()}>
+      <button type="submit" className="btn prim" disabled={!q.trim()}>
         Buscar
       </button>
     </form>

@@ -33,40 +33,46 @@ function NuevoRecinto({ alCrear }) {
 
   if (!abierto) {
     return (
-      <button type="button" className="enlace" onClick={() => setAbierto(true)}>
-        Agregar un recinto
-      </button>
+      <div>
+        <button type="button" className="enlace" onClick={() => setAbierto(true)}>
+          Agregar un recinto
+        </button>
+      </div>
     );
   }
   return (
-    <div className="tarjeta">
-      <label>
-        Nombre del recinto
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
-      </label>
-      <label>
-        Dirección
-        <input value={direccion} onChange={(e) => setDireccion(e.target.value)} />
-      </label>
-      <label>
-        Localidad
-        <input value={localidad} onChange={(e) => setLocalidad(e.target.value)} />
-      </label>
-      <label>
-        Provincia
-        <select value={provincia} onChange={(e) => setProvincia(e.target.value)}>
-          <option value="">Elegí una provincia</option>
-          {PROVINCIAS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className="alta-recinto">
+      <div className="grilla-campos">
+        <label>
+          <span>Nombre del recinto</span>
+          <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        </label>
+        <label>
+          <span>Dirección</span>
+          <input value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+        </label>
+        <label>
+          <span>Localidad</span>
+          <input value={localidad} onChange={(e) => setLocalidad(e.target.value)} />
+        </label>
+        <label>
+          <span>Provincia</span>
+          <select value={provincia} onChange={(e) => setProvincia(e.target.value)}>
+            <option value="">Elegí una provincia</option>
+            {PROVINCIAS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <Mensaje>{error}</Mensaje>
-      <button type="button" disabled={!nombre.trim() || !localidad.trim() || !provincia} onClick={crear}>
-        Guardar recinto
-      </button>
+      <div className="acciones">
+        <button type="button" className="secundario chico" disabled={!nombre.trim() || !localidad.trim() || !provincia} onClick={crear}>
+          Guardar recinto
+        </button>
+      </div>
     </div>
   );
 }
@@ -74,12 +80,12 @@ function NuevoRecinto({ alCrear }) {
 /** Generos que admite la categoria elegida (hasta MAX_GENEROS). Al cambiar la
  *  categoria, el formulario quita los que dejan de corresponder y avisa. */
 function SelectorGeneros({ tipo, disponibles, elegidos, alternar }) {
-  if (!tipo) return <p className="tenue">Elegí una categoría para ver sus géneros.</p>;
+  if (!tipo) return <p className="tenue chico">Elegí una categoría para ver sus géneros.</p>;
   const lleno = elegidos.length >= MAX_GENEROS;
   return (
-    <fieldset>
+    <fieldset className="pila">
       <legend>Géneros (hasta {MAX_GENEROS})</legend>
-      {disponibles.length === 0 && <p className="tenue">Esta categoría no tiene géneros.</p>}
+      {disponibles.length === 0 && <p className="tenue chico">Esta categoría no tiene géneros.</p>}
       <div className="opciones">
         {disponibles.map((g) => {
           const elegido = elegidos.includes(g.codigo);
@@ -91,7 +97,7 @@ function SelectorGeneros({ tipo, disponibles, elegidos, alternar }) {
                 disabled={!elegido && lleno}
                 onChange={() => alternar(g.codigo)}
               />
-              {g.nombre}
+              <span>{g.nombre}</span>
             </label>
           );
         })}
@@ -208,30 +214,32 @@ export default function FormularioEvento({ evento, alGuardar }) {
   return (
     <form onSubmit={guardar}>
       <label>
-        Nombre
+        <span>Nombre</span>
         <input value={datos.nombre} onChange={cambiar("nombre")} />
       </label>
-      {!edicion && (
+      <div className={!edicion ? "campos-2" : undefined}>
+        {!edicion && (
+          <label>
+            <span>Fecha y hora de inicio</span>
+            <input type="datetime-local" value={datos.fecha} onChange={cambiar("fecha")} />
+          </label>
+        )}
         <label>
-          Fecha y hora de inicio
-          <input type="datetime-local" value={datos.fecha} onChange={cambiar("fecha")} />
+          <span>Categoría</span>
+          <select value={datos.tipo} onChange={cambiarTipo}>
+            <option value="">Elegí una categoría</option>
+            {tipos.map((t) => (
+              <option key={t.codigo} value={t.codigo}>
+                {t.nombre}
+              </option>
+            ))}
+          </select>
         </label>
-      )}
-      <label>
-        Categoría
-        <select value={datos.tipo} onChange={cambiarTipo}>
-          <option value="">Elegí una categoría</option>
-          {tipos.map((t) => (
-            <option key={t.codigo} value={t.codigo}>
-              {t.nombre}
-            </option>
-          ))}
-        </select>
-      </label>
+      </div>
       <SelectorGeneros tipo={datos.tipo} disponibles={generos} elegidos={datos.generos} alternar={alternarGenero} />
       <Mensaje tipo="info">{avisoGeneros}</Mensaje>
       <label>
-        Recinto
+        <span>Recinto</span>
         <select value={datos.recinto_id} onChange={cambiar("recinto_id")} disabled={!recintoEditable}>
           <option value="">Elegí un recinto</option>
           {recintos.map((r) => (
@@ -250,22 +258,24 @@ export default function FormularioEvento({ evento, alGuardar }) {
         />
       )}
       <label>
-        Organizador
+        <span>Organizador</span>
         <input value={datos.organizador} onChange={cambiar("organizador")} />
       </label>
       <label>
-        Participantes (separados por coma)
+        <span>Participantes (separados por coma)</span>
         <input value={datos.participantes} onChange={cambiar("participantes")} />
       </label>
       <label>
-        Descripción
+        <span>Descripción</span>
         <textarea value={datos.descripcion} onChange={cambiar("descripcion")} />
       </label>
       <Mensaje>{error}</Mensaje>
       <Mensaje tipo="info">{aviso}</Mensaje>
-      <button type="submit" disabled={!completo || enviando}>
-        {edicion ? "Guardar cambios" : "Crear evento"}
-      </button>
+      <div>
+        <button type="submit" className="btn prim" disabled={!completo || enviando}>
+          {edicion ? "Guardar cambios" : "Crear evento"}
+        </button>
+      </div>
     </form>
   );
 }

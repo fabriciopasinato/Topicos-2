@@ -72,6 +72,14 @@ describe("login (11.2)", () => {
     renderEn("/login");
     expect(screen.getByRole("link", { name: "Olvidé mi contraseña" })).toHaveAttribute("href", "/olvide");
   });
+
+  test("muestra el panel institucional de marca en acceso", async () => {
+    const { container } = renderEn("/login");
+    const panelMarca = container.querySelector(".acceso-marca");
+    expect(panelMarca).toBeInTheDocument();
+    expect(panelMarca.querySelector("img")).toHaveAttribute("src", "/marca/logo/tikquet-isotipo.svg");
+    expect(panelMarca).toHaveTextContent("Tu entrada, en un tik.");
+  });
 });
 
 // --- Registro (11.1) ------------------------------------------------------------
