@@ -11,8 +11,8 @@ from app.cliente_ventas import ClienteVentas, VentasNoDisponible, get_cliente_ve
 from app.db import get_session
 from app.identidad import ROL_ADMINISTRADOR, ROL_EVENT_OWNER, Identidad, identidad_opcional, requiere_rol
 from app.schemas import (
-    EventoDetalle, EventoIn, EventoPatch, EventoPropio, EventoResumen, OperacionPendienteOut, RecintoIn, RecintoOut,
-    ReprogramacionIn, SectorIn, SectorOut, TipoEventoOut, ZonaIn, ZonaOut,
+    EventoDetalle, EventoIn, EventoPatch, EventoPropio, EventoResumen, GeneroOut, OperacionPendienteOut, RecintoIn,
+    RecintoOut, ReprogramacionIn, SectorIn, SectorOut, TipoEventoOut, ZonaIn, ZonaOut,
 )
 
 router = APIRouter(prefix="/eventos")
@@ -64,7 +64,8 @@ def listar_recintos(session: Session = Depends(get_session)):
 
 @router.post("/recintos", status_code=status.HTTP_201_CREATED, response_model=RecintoOut)
 def crear_recinto(datos: RecintoIn, session: Session = Depends(get_session), _: Identidad = Depends(gestor)):
-    return RecintoOut.model_validate(servicio.crear_recinto(session, datos.nombre, datos.direccion), from_attributes=True)
+    recinto = servicio.crear_recinto(session, datos.nombre, datos.direccion, datos.localidad, datos.provincia)
+    return RecintoOut.model_validate(recinto, from_attributes=True)
 
 
 # --- Eventos --------------------------------------------------------------
@@ -82,6 +83,16 @@ def cartelera(
 @router.get("/tipos", response_model=list[TipoEventoOut])
 def tipos(session: Session = Depends(get_session)):
     return [TipoEventoOut.model_validate(t, from_attributes=True) for t in servicio.listar_tipos(session)]
+
+
+@router.get("/generos", response_model=list[GeneroOut])
+def generos(tipo: str | None = None, session: Session = Depends(get_session)):
+    """Catalogo de generos con sus categorias; con `tipo`, solo los que esa categoria admite."""
+    with _errores():
+        return [
+            GeneroOut(codigo=g.codigo, nombre=g.nombre, tipos=[t.codigo for t in g.tipos])
+            for g in servicio.listar_generos(session, tipo)
+        ]
 
 
 @router.get("/mios", response_model=list[EventoPropio])

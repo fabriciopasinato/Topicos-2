@@ -5,20 +5,65 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 
+# Las 24 jurisdicciones (mismos valores que valida auth en el registro).
+PROVINCIAS = (
+    "Buenos Aires", "Ciudad Autónoma de Buenos Aires", "Catamarca", "Chaco", "Chubut", "Córdoba",
+    "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones",
+    "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe",
+    "Santiago del Estero", "Tierra del Fuego", "Tucumán",
+)
+Provincia = Literal[PROVINCIAS]  # type: ignore[valid-type]
+
+MAX_GENEROS = 5
+
+
 class RecintoIn(BaseModel):
     nombre: str = Field(min_length=1, max_length=200)
     direccion: str = Field(default="", max_length=300)
+    localidad: str = Field(min_length=1, max_length=100)
+    provincia: Provincia
+
+    @field_validator("localidad")
+    @classmethod
+    def _localidad_limpia(cls, localidad: str) -> str:
+        limpia = " ".join(localidad.split())
+        if not limpia:
+            raise ValueError("la localidad no puede estar vacia")
+        return limpia
 
 
 class RecintoOut(BaseModel):
     id: int
     nombre: str
     direccion: str
+    # Vacias en los recintos creados antes de este dato.
+    localidad: str | None = None
+    provincia: str | None = None
 
 
 class TipoEventoOut(BaseModel):
     codigo: str
     nombre: str
+
+
+class GeneroResumen(BaseModel):
+    codigo: str
+    nombre: str
+
+
+class GeneroOut(GeneroResumen):
+    tipos: list[str]  # categorias en las que se usa; vacia = solo `otro`
+
+
+def _generos_validos(generos: list[str] | None) -> list[str] | None:
+    if generos is None:
+        return generos
+    limpios = [g.strip() for g in generos]
+    if any(not g for g in limpios):
+        raise ValueError("los generos no pueden estar vacios")
+    if len(set(limpios)) != len(limpios):
+        raise ValueError("los generos no pueden repetirse")
+    return limpios
 
 
 class OrganizadorOut(BaseModel):
@@ -39,6 +84,12 @@ class EventoIn(BaseModel):
     organizador: str = Field(max_length=200)
     participantes: list[str] = Field(default=[], max_length=50)
     descripcion: str = Field(default="", max_length=5000)
+    generos: list[str] = Field(default=[], max_length=MAX_GENEROS)
+
+    @field_validator("generos")
+    @classmethod
+    def _generos_sin_repetir(cls, generos):
+        return _generos_validos(generos)
 
 
 class EventoPatch(BaseModel):
@@ -49,7 +100,13 @@ class EventoPatch(BaseModel):
     tipo: str | None = Field(default=None, min_length=1, max_length=30)
     organizador: str | None = Field(default=None, max_length=200)
     participantes: list[str] | None = Field(default=None, max_length=50)
+    generos: list[str] | None = Field(default=None, max_length=MAX_GENEROS)
     recinto_id: int | None = None
+
+    @field_validator("generos")
+    @classmethod
+    def _generos_sin_repetir(cls, generos):
+        return _generos_validos(generos)
 
     @model_validator(mode="before")
     @classmethod
@@ -123,6 +180,7 @@ class EventoResumen(BaseModel):
     tipo: str
     organizador: OrganizadorOut | None
     participantes: list[ParticipanteOut] = []
+    generos: list[GeneroResumen] = []
 
 
 class OperacionPendienteOut(BaseModel):
@@ -144,3 +202,25 @@ class EventoDetalle(EventoResumen):
 
 class ReprogramacionIn(BaseModel):
     fecha: AwareDatetime
+
+
+class RecintoIndice(BaseModel):
+    nombre: str
+    localidad: str | None
+    provincia: str | None
+
+
+class EventoIndice(BaseModel):
+    """Lo que necesita el indice de busqueda de descubrimiento (red interna)."""
+
+    id: int
+    nombre: str
+    descripcion: str
+    estado: str  # el guardado (borrador, publicado, cancelado): finalizado lo filtra la fecha
+    fecha: datetime
+    tipo: str
+    generos: list[str]
+    organizador: str | None
+    participantes: list[str]
+    recinto: RecintoIndice
+    actualizado_at: datetime

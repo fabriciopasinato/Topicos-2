@@ -30,12 +30,23 @@ DEVOLUCION_APROBADA = "aprobada"
 DEVOLUCION_RECHAZADA = "rechazada"
 ESTADOS_DEVOLUCION = (DEVOLUCION_PENDIENTE, DEVOLUCION_APROBADA, DEVOLUCION_RECHAZADA)
 
+# Estado de venta del evento: independiente de su ciclo de vida (que es de eventos).
+VENTA_DISPONIBLE = "disponible"
+VENTA_ULTIMAS = "ultimas"
+VENTA_AGOTADO = "agotado"
+
 
 class InventarioEvento(Base):
     """Marca que el inventario de un evento ya fue recibido (idempotencia).
     fecha_inicio y cancelado son copia de eventos: solo los cambia eventos."""
 
     __tablename__ = "inventario_eventos"
+    __table_args__ = (
+        CheckConstraint(
+            "estado_venta IN ('disponible', 'ultimas', 'agotado')", name="ck_inventario_eventos_estado_venta"
+        ),
+        Index("ix_inventario_eventos_estado_venta_at", "estado_venta_at", "evento_id"),
+    )
 
     evento_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -43,6 +54,10 @@ class InventarioEvento(Base):
     fecha_inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelado: Mapped[bool] = mapped_column(Boolean, server_default=false(), default=False)
     version: Mapped[int] = mapped_column(Integer, server_default="0", default=0)
+    # Lo recalcula ventas despues de cada pago y devolucion aprobada; alimenta el
+    # feed interno que lee descubrimiento.
+    estado_venta: Mapped[str] = mapped_column(String(20), server_default=VENTA_DISPONIBLE, default=VENTA_DISPONIBLE)
+    estado_venta_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Reserva(Base):
@@ -63,6 +78,8 @@ class Reserva(Base):
 
 class Orden(Base):
     __tablename__ = "ordenes"
+    # Feed de compras de descubrimiento: se lee por instante de la orden.
+    __table_args__ = (Index("ix_ordenes_created_at", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, index=True)
@@ -131,6 +148,8 @@ class Devolucion(Base):
             unique=True, postgresql_where=text("estado IN ('pendiente', 'aprobada')"),
         ),
         Index("ix_devoluciones_estado_created", "estado", "created_at"),
+        # Feed de compras de descubrimiento: las aprobadas se leen por instante de resolucion.
+        Index("ix_devoluciones_resuelto_at", "resuelto_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -100,7 +100,7 @@ def client(db_session):
 
 
 # Datos que carga una migracion: si se vaciaran, los tests siguientes no tendrian tipos.
-TABLAS_DE_REFERENCIA = {"tipos_evento"}
+TABLAS_DE_REFERENCIA = {"tipos_evento", "generos", "genero_tipos"}
 
 
 @pytest.fixture

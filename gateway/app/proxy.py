@@ -3,8 +3,9 @@
 /api/auth/login       -> auth:    /auth/login
 /api/eventos/1        -> eventos: /eventos/1
 /api/ventas/reservas  -> ventas:  /ventas/reservas
+/api/descubrimiento/buscar -> descubrimiento: /descubrimiento/buscar
 
-Solo se reenvian esos tres prefijos: las rutas /internal/* de los servicios
+Solo se reenvian esos cuatro prefijos: las rutas /internal/* de los servicios
 no son alcanzables desde afuera.
 """
 
@@ -76,7 +77,7 @@ async def reenviar(servicio: str, request: Request, resto: str = "") -> Response
             params=request.query_params.multi_items(),
             headers=headers,
             content=await request.body(),
-            timeout=settings.proxy_timeout_segundos,
+            timeout=settings.timeout_de(servicio),
         )
     except httpx.HTTPError:
         return JSONResponse(

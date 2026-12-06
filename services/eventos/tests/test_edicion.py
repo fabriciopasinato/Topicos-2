@@ -5,7 +5,7 @@ from sqlalchemy import text
 
 from app.cliente_ventas import get_cliente_ventas
 from app.main import app
-from tests.helpers import datos_evento, fecha_futura
+from tests.helpers import datos_recinto, datos_evento, fecha_futura
 
 OWNER = {"X-User-Id": "10", "X-User-Role": "event_owner"}
 
@@ -24,7 +24,7 @@ def sin_ventas(client):
 
 @pytest.fixture
 def recintos(client):
-    return [client.post("/eventos/recintos", json={"nombre": n}, headers=OWNER).json()["id"] for n in ("A", "B")]
+    return [client.post("/eventos/recintos", json=datos_recinto(n), headers=OWNER).json()["id"] for n in ("A", "B")]
 
 
 @pytest.fixture

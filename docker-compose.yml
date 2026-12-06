@@ -1,13 +1,15 @@
-# Ticketera - Etapa I
+# Ticketera
 # Levantar todo:  docker compose up -d   (crea lo que falta, reutiliza lo existente)
 #
 # Una sola red interna. Solo gateway y frontend publican puertos al host:
-# postgres, redis y los microservicios son accesibles unicamente por nombre
-# dentro de la red (postgres:5432, auth:8001, ...).
+# postgres, redis, los microservicios, weaviate, embeddings y llm son accesibles
+# unicamente por nombre dentro de la red (postgres:5432, auth:8001, ...).
 #
 # Orden de arranque (por healthchecks):
 #   postgres, redis -> auth, eventos, ventas -> gateway, eventos-cron -> frontend
-# Los microservicios NO dependen entre si.
+#   postgres, redis, weaviate, embeddings, [llm] -> descubrimiento
+# Los microservicios NO dependen entre si. El contenedor llm (modelo de lenguaje
+# local) solo existe con el perfil llm-local (COMPOSE_PROFILES en el .env).
 
 name: ticketera
 
@@ -28,6 +30,7 @@ services:
       EVENTOS_DB_PASSWORD: ${EVENTOS_DB_PASSWORD}
       VENTAS_DB_PASSWORD: ${VENTAS_DB_PASSWORD}
       GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD}
+      DESCUBRIMIENTO_DB_PASSWORD: ${DESCUBRIMIENTO_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # Solo corre con el volumen vacio (primer arranque).
@@ -122,6 +125,7 @@ services:
       DATABASE_URL: postgresql+psycopg://ventas:${VENTAS_DB_PASSWORD}@postgres:5432/ventas_db
       RESERVA_TTL_MINUTES: ${RESERVA_TTL_MINUTES}
       RESERVA_MAX_TICKETS: ${RESERVA_MAX_TICKETS}
+      UMBRAL_ULTIMAS: ${UMBRAL_ULTIMAS:-0.9}
     depends_on:
       postgres:
         condition: service_healthy
@@ -140,8 +144,11 @@ services:
       AUTH_URL: http://auth:8001
       EVENTOS_URL: http://eventos:8002
       VENTAS_URL: http://ventas:8003
+      DESCUBRIMIENTO_URL: ${DESCUBRIMIENTO_URL:-http://descubrimiento:8004}
       JWT_SECRET: ${JWT_SECRET}
       RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH}
+      RATE_LIMIT_BUSQUEDA: ${RATE_LIMIT_BUSQUEDA:-30}
+      PROXY_TIMEOUT_DESCUBRIMIENTO_SEGUNDOS: ${PROXY_TIMEOUT_DESCUBRIMIENTO_SEGUNDOS:-20}
       RATE_LIMIT_COMPRA: ${RATE_LIMIT_COMPRA}
       RATE_LIMIT_GENERAL: ${RATE_LIMIT_GENERAL}
       CORS_ORIGINS: ${CORS_ORIGINS}
@@ -175,6 +182,92 @@ services:
       <<: *healthcheck-defaults
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
 
+  # --- Descubrimiento: busqueda en lenguaje natural y eventos relacionados ---
+  # El gateway NO depende de descubrimiento: si no esta, solo falla la busqueda.
+
+  # Base vectorial. Sin modulos: los vectores los calcula descubrimiento.
+  weaviate:
+    image: semitechnologies/weaviate:1.40.10
+    restart: unless-stopped
+    environment:
+      # Solo accesible dentro de la red interna (sin puertos publicados).
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      DEFAULT_VECTORIZER_MODULE: none
+      ENABLE_MODULES: ""
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      CLUSTER_HOSTNAME: node1
+      DISABLE_TELEMETRY: "true"
+    volumes:
+      - weaviate_datos:/var/lib/weaviate
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/v1/.well-known/ready"]
+
+  # Embeddings multilingues (paraphrase-multilingual-MiniLM-L12-v2, 384 dimensiones).
+  # El modelo viene dentro de la imagen: no descarga nada al arrancar.
+  embeddings:
+    build: ./services/embeddings
+    restart: unless-stopped
+    environment:
+      EMBEDDINGS_HILOS: ${EMBEDDINGS_HILOS:-2}
+    healthcheck:
+      <<: *healthcheck-defaults
+      start_period: 60s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/.well-known/ready', timeout=3)"]
+
+  # Modelo de lenguaje local (llama.cpp). La primera vez baja el modelo de
+  # Hugging Face al volumen llm_modelos (~2 GB); despues arranca sin internet.
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-v1.1.1
+    profiles: [llm-local]
+    restart: unless-stopped
+    environment:
+      LLAMA_ARG_HF_REPO: ${LLM_LOCAL_REPO:-Qwen/Qwen2.5-3B-Instruct-GGUF}
+      LLAMA_ARG_HF_FILE: ${LLM_LOCAL_ARCHIVO:-qwen2.5-3b-instruct-q4_k_m.gguf}
+      LLAMA_ARG_ALIAS: ${LLM_MODELO:-qwen2.5-3b-instruct}
+      LLAMA_ARG_CTX_SIZE: "4096"
+      LLAMA_ARG_N_PARALLEL: "1"
+    volumes:
+      - llm_modelos:/root/.cache
+    healthcheck:
+      <<: *healthcheck-defaults
+      start_period: 1800s  # primera descarga del modelo (~2 GB; con una conexion lenta pasa los 10 min)
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+
+  descubrimiento:
+    build: ./services/descubrimiento
+    init: true  # el hilo de sincronizacion termina con la senal de docker stop
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://descubrimiento:${DESCUBRIMIENTO_DB_PASSWORD}@postgres:5432/descubrimiento_db
+      REDIS_URL: redis://redis:6379/0
+      WEAVIATE_HOST: weaviate
+      EMBEDDINGS_URL: http://embeddings:8080
+      EVENTOS_URL: http://eventos:8002
+      VENTAS_URL: http://ventas:8003
+      SYNC_INTERVALO_S: ${SYNC_INTERVALO_S:-10}
+      LLM_PROVEEDOR: ${LLM_PROVEEDOR:-local}
+      LLM_MODELO: ${LLM_MODELO:-}
+      LLM_URL: ${LLM_URL:-http://llm:8080/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-8}
+    depends_on:
+      # Aplica sus migraciones al arrancar: necesita la base lista.
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      weaviate:
+        condition: service_healthy
+      embeddings:
+        condition: service_healthy
+      llm:
+        condition: service_healthy
+        required: false  # solo si el perfil llm-local esta activo
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=3)"]
+
 networks:
   default:
     name: ticketera_net
@@ -182,3 +275,5 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  weaviate_datos:
+  llm_modelos:

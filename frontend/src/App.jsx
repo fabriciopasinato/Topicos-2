@@ -9,6 +9,7 @@ import CambiarContrasenia from "./pages/CambiarContrasenia.jsx";
 import Cartelera from "./pages/Cartelera.jsx";
 import Compras from "./pages/Compras.jsx";
 import AdminDevoluciones from "./pages/AdminDevoluciones.jsx";
+import Buscar from "./pages/Buscar.jsx";
 import Evento from "./pages/Evento.jsx";
 import Login from "./pages/Login.jsx";
 import Olvide from "./pages/Olvide.jsx";
@@ -86,6 +87,7 @@ function Rutas() {
       <main>
         <Routes>
           <Route path="/" element={<Cartelera />} />
+          <Route path="/buscar" element={<Buscar />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
           <Route path="/verificar" element={<Verificar />} />

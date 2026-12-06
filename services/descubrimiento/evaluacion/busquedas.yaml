@@ -1,0 +1,105 @@
+# Casos para evaluar la interpretacion: python -m app.evaluar [--proveedor ...]
+#
+# Cada caso: la busqueda, la fecha de referencia ("hoy") y lo que se espera
+# DESPUES de la validacion comun (categorias deducidas, generos descartados,
+# fechas resueltas). Un campo ausente en `espera` se espera vacio; `texto` solo
+# se compara si esta.
+#
+# Las categorias y los generos salen de eventos (GET /eventos/tipos y
+# /eventos/generos); las localidades conocidas son estas:
+localidades: [La Plata, Berisso, Ensenada, Rosario]
+
+casos:
+  - q: que eventos de cumbia hay hoy en la plata
+    hoy: 2026-12-10
+    espera: {localidad: La Plata, cuando: hoy, generos: [cumbia], tipos: [recital, festival]}
+  - q: obras de teatro este finde
+    hoy: 2026-12-10
+    espera: {cuando: este_finde, tipos: [teatro]}
+  - q: stand-up en berisso
+    hoy: 2026-12-10
+    espera: {localidad: Berisso, generos: [stand-up], tipos: [teatro]}
+  - q: los piojos el 20/12
+    hoy: 2026-12-10
+    espera: {cuando: fecha, fecha: 2026-12-20, texto: los piojos}
+  - q: partido de futbol en rosario
+    hoy: 2026-12-10
+    espera: {localidad: Rosario, tipos: [deporte], generos: [futbol]}
+  - q: algo para ir con chicos el sabado
+    hoy: 2026-12-10
+    espera: {cuando: fecha, fecha: 2026-12-12, generos: [infantil], tipos: [teatro]}
+  - q: rock en la plata
+    hoy: 2026-12-10
+    espera: {localidad: La Plata, generos: [rock], tipos: [recital, festival]}
+  - q: charlas de tecnologia este mes
+    hoy: 2026-12-10
+    espera: {cuando: este_mes, tipos: [conferencia], generos: [tecnologia]}
+  - q: humor en ensenada
+    hoy: 2026-12-10
+    espera: {localidad: Ensenada, generos: [stand-up], tipos: [teatro]}
+  - q: recitales mañana
+    hoy: 2026-12-10
+    espera: {cuando: manana, tipos: [recital]}
+  - q: festival de electronica el finde que viene
+    hoy: 2026-12-10
+    espera: {cuando: proximo_finde, tipos: [festival], generos: [electronica]}
+  - q: tango esta semana en la plata
+    hoy: 2026-12-10
+    espera: {localidad: La Plata, cuando: esta_semana, generos: [tango], tipos: [recital, festival]}
+  - q: basquet
+    hoy: 2026-12-10
+    espera: {generos: [basquet], tipos: [deporte]}
+  - q: Ciro y los Persas
+    hoy: 2026-12-10
+    espera: {texto: ciro y los persas}
+  - q: obra de drama en berisso el 3/1
+    hoy: 2026-12-10
+    espera: {localidad: Berisso, cuando: fecha, fecha: 2027-01-03, tipos: [teatro], generos: [drama]}
+  - q: jazz hoy
+    hoy: 2026-12-31
+    espera: {cuando: hoy, generos: [jazz], tipos: [recital, festival]}
+  - q: teatro de futbol
+    hoy: 2026-12-10
+    espera: {tipos: [teatro]}
+  - q: conferencias de gastronomia en rosario
+    hoy: 2026-12-10
+    espera: {localidad: Rosario, tipos: [conferencia], generos: [gastronomia]}
+  - q: musicales para chicos este domingo
+    hoy: 2026-12-10
+    espera: {cuando: fecha, fecha: 2026-12-13, generos: [musical, infantil], tipos: [teatro]}
+  - q: folklore este fin de semana en la plat
+    hoy: 2026-12-12
+    espera: {localidad: La Plata, cuando: este_finde, generos: [folklore], tipos: [recital, festival]}
+
+  # Frases libres: palabras que el diccionario no conoce. Las de arriba usan su
+  # vocabulario y lo favorecen; estas miden lo que agrega el LLM.
+  - q: algo para reirme en la plata
+    hoy: 2026-12-10
+    espera: {localidad: La Plata, generos: [stand-up], tipos: [teatro]}
+  - q: noche de risas en rosario
+    hoy: 2026-12-10
+    espera: {localidad: Rosario, generos: [stand-up], tipos: [teatro]}
+  - q: obra para ir con los nenes
+    hoy: 2026-12-10
+    espera: {tipos: [teatro], generos: [infantil]}
+  - q: concierto de piano
+    hoy: 2026-12-10
+    espera: {tipos: [recital], generos: [clasica]}
+  - q: evento de inteligencia artificial en la plata
+    hoy: 2026-12-10
+    espera: {localidad: La Plata, tipos: [conferencia], generos: [tecnologia]}
+  - q: jazz en navidad
+    hoy: 2026-12-10
+    espera: {cuando: fecha, fecha: 2026-12-25, generos: [jazz], tipos: [recital, festival]}
+  - q: festival el 5 de enero
+    hoy: 2026-12-10
+    espera: {cuando: fecha, fecha: 2027-01-05, tipos: [festival]}
+  - q: carreras de autos en rosario
+    hoy: 2026-12-10
+    espera: {localidad: Rosario, generos: [automovilismo], tipos: [deporte]}
+  - q: algo de musica de cuba para bailar
+    hoy: 2026-12-10
+    espera: {tipos: [], generos: []}
+  - q: Divididos en berisso
+    hoy: 2026-12-10
+    espera: {localidad: Berisso, texto: divididos}

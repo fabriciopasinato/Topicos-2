@@ -22,7 +22,7 @@ def evento_publicado(db_concurrente):
     """Evento publicado con commits reales; ventas falsa ya tiene su inventario."""
     ventas = VentasFalsa()
     with Session(db_concurrente) as s:
-        recinto = servicio.crear_recinto(s, "Estadio", "")
+        recinto = servicio.crear_recinto(s, "Estadio", "", "La Plata", "Buenos Aires")
         evento = servicio.crear_evento(s, EventoIn(
             nombre="Recital", fecha=datetime.now(UTC) + timedelta(days=30), recinto_id=recinto.id,
             tipo="recital", organizador="DF",

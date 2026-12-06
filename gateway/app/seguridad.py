@@ -44,6 +44,8 @@ RUTAS_PUBLICAS_AUTH = (
 )
 _PUBLICAS_EXACTAS = {("POST", ruta) for ruta in RUTAS_PUBLICAS_AUTH}
 _DISPONIBILIDAD = re.compile(r"^/api/ventas/eventos/[^/]+/disponibilidad$")
+RUTA_BUSQUEDA = "/api/descubrimiento/buscar"
+_RELACIONADOS = re.compile(r"^/api/descubrimiento/eventos/[^/]+/relacionados$")
 
 
 def es_publica(metodo: str, ruta: str) -> bool:
@@ -54,5 +56,7 @@ def es_publica(metodo: str, ruta: str) -> bool:
     if metodo == "GET" and (ruta == "/api/eventos" or ruta.startswith("/api/eventos/")):
         return True
     if metodo == "GET" and _DISPONIBILIDAD.match(ruta):
+        return True
+    if metodo == "GET" and (ruta.rstrip("/") == RUTA_BUSQUEDA or _RELACIONADOS.match(ruta)):
         return True
     return False
