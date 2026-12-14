@@ -92,3 +92,44 @@ def test_fecha_con_nombre_del_mes(interpretar, q, fecha):
     i = interpretar(q)
     assert (i.cuando, i.fecha) == ("fecha", fecha)
     assert "de" not in i.texto.split() and not any(c.isdigit() for c in i.texto)
+
+
+# --- Participantes ----------------------------------------------------------------------------
+
+@pytest.fixture
+def con_participantes(catalogo):
+    return catalogo.con_participantes(["Los Piojos", "Los Piojos Tributo", "Rock", "Ciro y los Persas"])
+
+
+@pytest.mark.parametrize("q", ["los piojos en la plata", "Piojos en La Plata"])
+def test_reconoce_un_participante_sin_volverlo_filtro(con_participantes, q):
+    cruda = InterpreteDiccionario().interpretar(q, con_participantes, JUEVES)
+    assert (cruda.localidad, cruda.generos, cruda.cuando) == ("La Plata", [], None)
+    assert (cruda.texto, cruda.reconocidas) == ("piojos", ["piojos"])
+
+
+def test_un_filtro_gana_sobre_un_participante_con_su_nombre(con_participantes):
+    cruda = InterpreteDiccionario().interpretar("rock en la plata", con_participantes, JUEVES)
+    assert (cruda.generos, cruda.texto, cruda.reconocidas) == (["rock"], "", [])
+
+
+def test_un_nombre_incompleto_no_se_reconoce(con_participantes):
+    cruda = InterpreteDiccionario().interpretar("ciro en la plata", con_participantes, JUEVES)
+    assert (cruda.texto, cruda.reconocidas) == ("ciro", [])
+
+
+def test_el_nombre_completo_con_relleno_se_reconoce(con_participantes):
+    cruda = InterpreteDiccionario().interpretar("ciro y los persas", con_participantes, JUEVES)
+    assert cruda.reconocidas == ["ciro", "persas"]
+
+
+def test_el_nombre_mas_largo_gana(con_participantes):
+    cruda = InterpreteDiccionario().interpretar("los piojos tributo", con_participantes, JUEVES)
+    assert cruda.reconocidas == ["piojos", "tributo"]
+
+
+def test_lo_reconocido_no_llega_a_la_interpretacion(con_participantes):
+    i = validar(InterpreteDiccionario().interpretar("los piojos", con_participantes, JUEVES), con_participantes,
+                JUEVES, ZONA)
+    assert i.texto == "piojos"
+    assert "reconocidas" not in i.a_json()

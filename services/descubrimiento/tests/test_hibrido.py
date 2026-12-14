@@ -108,3 +108,26 @@ def test_una_fecha_del_llm_que_ya_paso_es_del_anio_siguiente(catalogo):
     """El modelo chico suele poner el anio actual: "el 5 de enero" un 10 de diciembre."""
     i, por, _ = _interpretar(catalogo, "festival para fin de ano", texto="", cuando="fecha", fecha="2026-01-05")
     assert por == "llm" and i.fecha == date(2027, 1, 5)
+
+
+# --- Participantes ------------------------------------------------------------------------------
+
+def test_el_nombre_de_un_participante_no_consulta_al_llm(catalogo):
+    con = catalogo.con_participantes(["Los Piojos"])
+    i, por, llamadas = _interpretar(con, "los piojos en la plata", generos=["rock"])
+    assert (llamadas, por) == (0, "diccionario")
+    assert (i.localidad, i.generos, i.texto) == ("La Plata", [], "piojos")
+
+
+def test_una_palabra_ademas_del_participante_consulta_al_llm(catalogo):
+    con = catalogo.con_participantes(["Los Piojos"])
+    i, por, llamadas = _interpretar(con, "los piojos para bailar", texto="los piojos", generos=["cumbia"])
+    assert (llamadas, por) == (1, "llm")
+    assert (i.texto, i.generos) == ("piojos", ["cumbia"])
+
+
+def test_el_log_de_una_respuesta_sin_aportes_no_muestra_campos_internos(catalogo, caplog):
+    caplog.set_level("INFO", logger="descubrimiento.llm")
+    _interpretar(catalogo, "algo para reirme", texto="algo para reirme", generos=["stand-up"])
+    [linea] = [r.getMessage() for r in caplog.records if "sin aportes" in r.getMessage()]
+    assert "stand-up" in linea and "reconocidas" not in linea

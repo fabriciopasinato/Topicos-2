@@ -69,7 +69,8 @@ class Sincronizador:
                 catalogo = desde_eventos(self.fuentes.tipos(), self.fuentes.generos())
             except FuenteNoDisponible as error:
                 log.warning("no se pudo leer el catalogo de eventos (%s)", error)
-        self.estado.catalogo = catalogo.con_localidades(self.indice.localidades())
+        self.estado.catalogo = (catalogo.con_localidades(self.indice.localidades())
+                                .con_participantes(self.indice.participantes()))
 
     # --- Ciclo -----------------------------------------------------------------------------
 

@@ -22,6 +22,9 @@ class InterpretacionCruda(BaseModel):
     fecha: str | None = None
     tipos: list[str] = Field(default_factory=list)
     generos: list[str] = Field(default_factory=list)
+    # Palabras de `texto` que forman el nombre de un participante: no son filtro ni
+    # cuentan como sin reconocer. No pasa a la Interpretacion.
+    reconocidas: list[str] = Field(default_factory=list)
 
 
 @dataclass

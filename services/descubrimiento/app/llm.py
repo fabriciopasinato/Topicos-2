@@ -204,7 +204,7 @@ class InterpreteLLM:
                  time.perf_counter() - inicio)
         combinada, aporto = combinar(q, dic, llm, catalogo, hoy)
         if not aporto:
-            log.info("LLM sin aportes anclados en la busqueda: %s", llm.model_dump())
+            log.info("LLM sin aportes anclados en la busqueda: %s", llm.model_dump(exclude={"reconocidas"}))
         return combinada, "llm" if aporto else "diccionario"
 
 

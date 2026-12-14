@@ -5,11 +5,13 @@ import json
 import logging
 from datetime import datetime
 
-from app.cache import TTL_BUSQUEDA, TTL_INTERPRETACION, TTL_RELACIONADOS, Cache
+from app.cache import (ACIERTOS_INTERPRETACION, FALLOS_INTERPRETACION, TTL_BUSQUEDA, TTL_INTERPRETACION,
+                       TTL_RELACIONADOS, Cache)
 from app.catalogo import Catalogo
 from app.diccionario import InterpreteDiccionario
 from app.embeddings import Embedder, EmbeddingsNoDisponible
 from app.fechas import CUANDOS, hoy_en
+from app.hibrido import hay_que_completar
 from app.indice import AGOTADO, Indice, Resultado
 from app.interpretacion import Interpretacion, validar
 from app.sync import EstadoCompartido
@@ -71,18 +73,21 @@ class Descubrimiento:
     # --- Interpretacion -------------------------------------------------------------------
 
     def interpretar(self, q: str) -> tuple[Interpretacion, str]:
+        """Solo se cachea lo que consulta al modelo: lo que resuelve el diccionario es instantaneo."""
         hoy = self._hoy()
         catalogo = self.estado.catalogo
+        dic = self.diccionario.interpretar(q, catalogo, hoy)
+        if self.interprete is None or not hay_que_completar(dic):
+            return validar(dic, catalogo, hoy, self.zona), "diccionario"
+
         clave = (f"desc:interp:{self.proveedor}:{self.modelo}:{hoy.isoformat()}:{catalogo.huella()}:"
                  f"{_sha(normalizar(q))}")
         guardada = self.cache.leer(clave)
+        self.cache.contar(ACIERTOS_INTERPRETACION if guardada else FALLOS_INTERPRETACION)
         if guardada:
             return Interpretacion.de_json(guardada["interpretacion"]), guardada["por"]
 
-        if self.interprete is None:
-            cruda, por = self.diccionario.interpretar(q, catalogo, hoy), "diccionario"
-        else:
-            cruda, por = self.interprete.interpretar_con_origen(q, catalogo, hoy)
+        cruda, por = self.interprete.interpretar_con_origen(q, catalogo, hoy)
         interpretacion = validar(cruda, catalogo, hoy, self.zona)
         degradada = por == "respaldo"
         por = "diccionario" if degradada else por

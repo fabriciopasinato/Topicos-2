@@ -125,5 +125,20 @@ class InterpreteDiccionario:
                 continue
             texto = _quitar(texto, coincidencia)
 
-        cruda.texto = " ".join(p for p in texto.split() if p not in RELLENO)
+        significativas = [p for p in texto.split() if p not in RELLENO]
+        cruda.texto = " ".join(significativas)
+        cruda.reconocidas = _participantes(significativas, catalogo)
         return cruda
+
+
+def _participantes(palabras: list[str], catalogo: Catalogo) -> list[str]:
+    """Las palabras que forman, seguidas y sin relleno, el nombre completo de un participante.
+    Los nombres mas largos primero: "los piojos tributo" no se parte en "los piojos" + "tributo"."""
+    nombres = {tuple(p for p in clave.split() if p not in RELLENO) for clave in catalogo.participantes}
+    usadas = [False] * len(palabras)
+    for nombre in sorted((n for n in nombres if n), key=len, reverse=True):
+        for i in range(len(palabras) - len(nombre) + 1):
+            tramo = slice(i, i + len(nombre))
+            if tuple(palabras[tramo]) == nombre and not any(usadas[tramo]):
+                usadas[tramo] = [True] * len(nombre)
+    return [p for p, usada in zip(palabras, usadas) if usada]

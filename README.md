@@ -71,7 +71,7 @@ Cuando un owner reprograma o cancela un evento publicado, eventos guarda la oper
 
 El buscador del front interpreta frases como "recitales de rock este finde en Rosario" y las convierte en filtros (localidad, fecha, categoría, género) que se ven como etiquetas y se pueden quitar. El detalle de un evento muestra eventos relacionados. El índice se actualiza solo cada 10 s (`SYNC_INTERVALO_S`) leyendo los cambios de eventos y ventas; un evento agotado sale de relacionados y va al final de la búsqueda. Diseño completo en [el design del change](openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md).
 
-**Quién interpreta la búsqueda.** Siempre interpreta primero un diccionario (localidades, categorías, géneros con algunos sinónimos y fechas como "hoy", "este finde", "el sábado" o "el 5 de enero"). Si quedan palabras que no conoce ("algo para reírme"), se consulta al modelo de lenguaje, y de su respuesta se usa solo lo que se apoya en esas palabras: no puede cambiar lo que encontró el diccionario ni inventar una fecha que la búsqueda no dice. El modelo se elige con `LLM_PROVEEDOR` en `.env`:
+**Quién interpreta la búsqueda.** Siempre interpreta primero un diccionario (localidades, categorías, géneros con algunos sinónimos y fechas como "hoy", "este finde", "el sábado" o "el 5 de enero"). También reconoce el nombre completo de los participantes de los eventos indexados ("los piojos"), sin usarlo como filtro: queda como texto para buscar por palabras. Si quedan palabras que no conoce ("algo para reírme"), se consulta al modelo de lenguaje, y de su respuesta se usa solo lo que se apoya en esas palabras: no puede cambiar lo que encontró el diccionario ni inventar una fecha que la búsqueda no dice. El modelo se elige con `LLM_PROVEEDOR` en `.env`:
 
 | Modo | Configuración | Notas |
 |---|---|---|
@@ -82,6 +82,13 @@ El buscador del front interpreta frases como "recitales de rock este finde en Ro
 Con las 30 búsquedas de ejemplo, el diccionario solo acierta todos los filtros en 22, el modo local con Qwen2.5-3B (por defecto) en 25 y con Qwen2.5-1.5B en 23. En una máquina con poca RAM, el de 1.5B usa ~1 GB en vez de ~2 GB y tarda unos 3,6 s en vez de 5,5 s: `LLM_LOCAL_REPO=Qwen/Qwen2.5-1.5B-Instruct-GGUF`, `LLM_LOCAL_ARCHIVO=qwen2.5-1.5b-instruct-q4_k_m.gguf` y `LLM_MODELO=qwen2.5-1.5b-instruct`. Cualquier cambio de modelo se mide con `app.evaluar` (resultados en el [design](openspec/changes/archive/2026-12-06-descubrimiento-busqueda-y-relacionados/design.md#10-evaluación-de-la-interpretación)).
 
 Si el LLM falla o tarda más de `LLM_TIMEOUT_S`, se usa el diccionario y la búsqueda sigue andando. Para usar otro modelo local, cambiar `LLM_LOCAL_REPO` y `LLM_LOCAL_ARCHIVO` (un GGUF de Hugging Face) y `LLM_MODELO`, y `docker compose up -d llm descubrimiento`.
+
+**Cache de interpretaciones.** Solo se guardan en Redis las interpretaciones que consultaron al modelo (24 h, o 5 min si el modelo falló): lo que resuelve el diccionario se calcula en el momento. Cuántas veces se reutilizan se cuenta en dos claves sin vencimiento. Para leerlas y para reiniciarlas:
+
+```bash
+docker compose exec redis redis-cli mget desc:metricas:interpretacion:aciertos desc:metricas:interpretacion:fallos
+docker compose exec redis redis-cli del desc:metricas:interpretacion:aciertos desc:metricas:interpretacion:fallos
+```
 
 **Memoria:** el modo local suma unos 2,9 GB de RAM (embeddings ~650 MB, llm ~2 GB, weaviate ~100 MB, descubrimiento ~70 MB). Sin `llm`, unos 850 MB. El modelo de embeddings viene dentro de la imagen (se descarga al construirla).
 

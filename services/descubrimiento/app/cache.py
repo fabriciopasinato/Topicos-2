@@ -11,6 +11,9 @@ CLAVE_VERSION = "desc:indice:version"
 CLAVE_CURSOR = "desc:sync:cursor:{fuente}"
 CLAVE_ESTADOS = "desc:sync:estado_venta"
 CLAVE_VERSION_USUARIO = "desc:usuario:{user_id}:version"
+CLAVE_METRICA = "desc:metricas:{metrica}"
+ACIERTOS_INTERPRETACION = "interpretacion:aciertos"
+FALLOS_INTERPRETACION = "interpretacion:fallos"
 
 TTL_INTERPRETACION = 24 * 3600
 TTL_BUSQUEDA = 5 * 60
@@ -40,6 +43,14 @@ class Cache:
 
     def guardar(self, clave: str, valor, ttl: int) -> None:
         self._seguro(lambda: self._r.set(clave, json.dumps(valor), ex=ttl))
+
+    # --- Contadores sin vencimiento (INCR es atomico: no se pierden cuentas) ------------------
+
+    def contar(self, metrica: str) -> None:
+        self._seguro(lambda: self._r.incr(CLAVE_METRICA.format(metrica=metrica)))
+
+    def contador(self, metrica: str) -> int:
+        return int(self._seguro(lambda: self._r.get(CLAVE_METRICA.format(metrica=metrica)), 0) or 0)
 
     # --- Version del indice: va en las claves, asi un cambio invalida sin borrar ------------
 

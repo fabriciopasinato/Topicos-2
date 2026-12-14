@@ -44,9 +44,12 @@ def palabras(texto: str) -> list[str]:
 
 def hay_que_completar(dic: InterpretacionCruda) -> bool:
     """Sin palabras sin reconocer no hay nada en que anclar lo que diga el LLM; con
-    todos los filtros llenos no hay nada que completar."""
+    todos los filtros llenos no hay nada que completar. El nombre de un participante
+    no es una palabra sin reconocer: es texto para buscar por palabras."""
+    reconocidas = set(dic.reconocidas)
+    sobrantes = [p for p in palabras(dic.texto) if p not in reconocidas]
     vacios = dic.localidad is None or dic.cuando is None or not dic.generos
-    return bool(palabras(dic.texto)) and vacios
+    return bool(sobrantes) and vacios
 
 
 def _mencionada(nombre: str, texto: str) -> bool:

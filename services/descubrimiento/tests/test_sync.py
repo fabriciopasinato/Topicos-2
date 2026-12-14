@@ -233,3 +233,21 @@ def test_comando_reindexar(monkeypatch, sincronizador, fuentes, indice, embedder
     reindexar.main()
     assert "1 eventos" in capsys.readouterr().out
     assert indice.modelo_embeddings() == "modelo-falso"
+
+
+def test_localidades_y_participantes_sin_el_tope_de_100_grupos(sincronizador, fuentes, indice):
+    for i in range(1, 151):
+        fuentes.evento(i, localidad=f"Localidad {i}", participantes=[f"Banda {i}"])
+    sincronizador.ciclo()
+    assert len(indice.localidades()) == 150
+    assert len(indice.participantes()) == 150
+
+
+def test_el_catalogo_tiene_los_participantes_del_indice(sincronizador, fuentes, estado):
+    fuentes.evento(1, participantes=["Los Piojos", "La Renga"])
+    sincronizador.ciclo()
+    assert estado.catalogo.participantes == {"los piojos": "Los Piojos", "la renga": "La Renga"}
+
+    fuentes.cambiar(1, estado="cancelado")
+    sincronizador.ciclo()
+    assert estado.catalogo.participantes == {}

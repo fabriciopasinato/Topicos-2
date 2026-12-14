@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
+from app.cache import ACIERTOS_INTERPRETACION, FALLOS_INTERPRETACION
 from app.interpretacion import InterpretacionCruda
 from app.main import create_app
 from tests.conftest import ZONA, InterpreteFalso, crear_servicios_de_test
@@ -203,7 +204,7 @@ def test_q_invalido(api, q):
 
 def test_con_llm(armar, cartelera):
     interprete = InterpreteFalso(InterpretacionCruda(localidad="La Plata", generos=["cumbia"], cuando="hoy"))
-    r = _buscar(armar(interprete, "local"), q="algo de cumbia esta noche por la plata")
+    r = _buscar(armar(interprete, "local"), q="algo bailable esta noche por la plata")
     assert r["interpretacion_por"] == "llm"
     assert _ids(r) == [1, 5]
 
@@ -237,21 +238,30 @@ def test_relacionados_404(api, cartelera, evento_id):
 
 # --- Cache ------------------------------------------------------------------------------------
 
-def test_busqueda_repetida_no_llama_al_llm(armar, cartelera):
+def test_busqueda_repetida_no_llama_al_llm(armar, cartelera, cache):
     interprete = InterpreteFalso(InterpretacionCruda(generos=["cumbia"]))
     api = armar(interprete, "local")
-    primera = _buscar(api, q="Cumbia")
-    segunda = _buscar(api, q="  cumbia ")  # misma busqueda normalizada
+    primera = _buscar(api, q="Algo bailable")
+    segunda = _buscar(api, q="  algo   BAILABLE ")  # misma busqueda normalizada
     assert interprete.llamadas == 1
     assert segunda == primera
+    assert (cache.contador(ACIERTOS_INTERPRETACION), cache.contador(FALLOS_INTERPRETACION)) == (1, 1)
+
+
+def test_lo_que_resuelve_el_diccionario_no_usa_la_cache(armar, cartelera, cache, redis_cliente):
+    interprete = InterpreteFalso(InterpretacionCruda(generos=["rock"]))
+    r = _buscar(armar(interprete, "local"), q="cumbia en La Plata")
+    assert (r["interpretacion_por"], interprete.llamadas) == ("diccionario", 0)
+    assert redis_cliente.keys("desc:interp:*") == []
+    assert (cache.contador(ACIERTOS_INTERPRETACION), cache.contador(FALLOS_INTERPRETACION)) == (0, 0)
 
 
 def test_hoy_se_reinterpreta_otro_dia(armar, cartelera, reloj):
     interprete = InterpreteFalso(InterpretacionCruda(cuando="hoy"))
     api = armar(interprete, "local")
-    assert _buscar(api, q="hoy")["interpretacion"]["desde"].startswith("2026-12-10")
+    assert _buscar(api, q="algo bailable hoy")["interpretacion"]["desde"].startswith("2026-12-10")
     reloj.instante = AHORA + timedelta(days=1)
-    assert _buscar(api, q="hoy")["interpretacion"]["desde"].startswith("2026-12-11")
+    assert _buscar(api, q="algo bailable hoy")["interpretacion"]["desde"].startswith("2026-12-11")
     assert interprete.llamadas == 2
 
 
@@ -259,10 +269,14 @@ def test_una_localidad_nueva_en_el_indice_reinterpreta(armar, fuentes, sincroniz
     """Una interpretacion hecha cuando la localidad no estaba en el indice no queda en cache."""
     fuentes.evento(1, nombre="Algo en Ensenada", localidad="Ensenada", fecha=hoy_a_las(21, 1))
     sincronizador.ciclo()
-    api = armar()
+    interprete = InterpreteFalso(InterpretacionCruda(generos=["cumbia"]))
+    api = armar(interprete, "local")
     assert _buscar(api, q="cumbia en quilmes")["interpretacion"]["localidad"] is None
+    _buscar(api, q="algo bailable en quilmes")
     fuentes.evento(2, nombre="Cumbia del sur", generos=["cumbia"], localidad="Quilmes", fecha=hoy_a_las(21, 1))
     sincronizador.ciclo()
+    _buscar(api, q="algo bailable en quilmes")
+    assert interprete.llamadas == 3  # la segunda "algo bailable en quilmes" no reutiliza la guardada
     r = _buscar(api, q="cumbia en quilmes")
     assert r["interpretacion"]["localidad"] == "Quilmes"
     assert _ids(r) == [2]
@@ -270,16 +284,16 @@ def test_una_localidad_nueva_en_el_indice_reinterpreta(armar, fuentes, sincroniz
 
 def test_respaldo_por_diccionario_se_guarda_poco(armar, cartelera, redis_cliente):
     interprete = InterpreteFalso(InterpretacionCruda(generos=["cumbia"]), origen="respaldo")
-    r = _buscar(armar(interprete, "local"), q="cumbia")
+    r = _buscar(armar(interprete, "local"), q="algo bailable")
     assert r["interpretacion_por"] == "diccionario"
     [clave] = redis_cliente.keys("desc:interp:*")
     assert redis_cliente.ttl(clave) <= 5 * 60
 
 
-def test_diccionario_sin_falla_del_llm_se_guarda_un_dia(armar, cartelera, redis_cliente):
-    """Con LLM configurado, una busqueda que resolvio el diccionario solo no es un respaldo."""
+def test_consulta_al_llm_sin_aporte_se_guarda_un_dia(armar, cartelera, redis_cliente):
+    """El modelo respondio pero no completo nada: no es un respaldo, y lo caro ya se pago."""
     interprete = InterpreteFalso(InterpretacionCruda(generos=["cumbia"]), origen="diccionario")
-    r = _buscar(armar(interprete, "local"), q="cumbia")
+    r = _buscar(armar(interprete, "local"), q="algo bailable")
     assert r["interpretacion_por"] == "diccionario"
     [clave] = redis_cliente.keys("desc:interp:*")
     assert redis_cliente.ttl(clave) > 5 * 60
@@ -305,7 +319,26 @@ def test_resultados_cacheados_por_version(api, cartelera, embedder):
 def test_redis_caido_responde_sin_cache(armar, cartelera, cache_caida):
     interprete = InterpreteFalso(InterpretacionCruda(generos=["cumbia"]))
     api = armar(interprete, "local", cache_=cache_caida)
-    assert _ids(_buscar(api, q="cumbia"))
-    assert _ids(_buscar(api, q="cumbia"))
+    assert _ids(_buscar(api, q="algo bailable"))
+    assert _ids(_buscar(api, q="algo bailable"))
     assert interprete.llamadas == 2
     assert api.get("/descubrimiento/eventos/1/relacionados").status_code == 200
+
+
+# --- Participantes -------------------------------------------------------------------------------
+
+def test_nombre_de_un_participante_sin_consultar_al_llm(armar, fuentes, sincronizador):
+    fuentes.evento(1, nombre="Gira 2026", participantes=["Los Piojos"], fecha=hoy_a_las(21, 2))
+    fuentes.evento(2, nombre="Tributo a Los Piojos", participantes=["Banda Tributo"], fecha=hoy_a_las(21, 3))
+    sincronizador.ciclo()
+    interprete = InterpreteFalso(InterpretacionCruda(generos=["rock"]))
+    api = armar(interprete, "local")
+
+    r = _buscar(api, q="los piojos en La Plata")
+    assert (interprete.llamadas, r["interpretacion_por"]) == (0, "diccionario")
+    i = r["interpretacion"]
+    assert (i["localidad"], i["generos"], i["cuando"], i["texto"]) == ("La Plata", [], None, "piojos")
+    assert 1 in _ids(r)
+
+    assert {1, 2} <= set(_ids(_buscar(api, q="los piojos")))
+    assert interprete.llamadas == 0

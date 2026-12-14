@@ -23,6 +23,7 @@ ESPACIO = uuid.UUID("6f1b2c1e-2a43-4c5e-9e8b-7d2f3a9c0b11")
 
 PUBLICADO = "publicado"
 AGOTADO = "agotado"
+LIMITE_GRUPOS = 10_000
 
 
 def uuid_de(evento_id: int) -> uuid.UUID:
@@ -172,9 +173,16 @@ class Indice:
     def contar(self) -> int:
         return self._eventos.aggregate.over_all(total_count=True).total_count or 0
 
-    def localidades(self) -> list[str]:
-        respuesta = self._eventos.aggregate.over_all(group_by=GroupByAggregate(prop="localidad"))
+    def _valores(self, propiedad: str) -> list[str]:
+        # Sin limite, Weaviate devuelve como mucho 100 grupos.
+        respuesta = self._eventos.aggregate.over_all(group_by=GroupByAggregate(prop=propiedad, limit=LIMITE_GRUPOS))
         return sorted(g.grouped_by.value for g in respuesta.groups if g.grouped_by.value)
+
+    def localidades(self) -> list[str]:
+        return self._valores("localidad")
+
+    def participantes(self) -> list[str]:
+        return self._valores("participantes")
 
     # --- Consultas -----------------------------------------------------------------------
 
