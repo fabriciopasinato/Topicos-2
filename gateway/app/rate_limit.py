@@ -9,7 +9,7 @@ import math
 import time
 
 from app.config import Settings
-from app.seguridad import RUTAS_PUBLICAS_AUTH
+from app.seguridad import RUTA_BUSQUEDA, RUTAS_PUBLICAS_AUTH
 
 VENTANA_SEGUNDOS = 60
 
@@ -22,6 +22,8 @@ def grupo_de(metodo: str, ruta: str) -> str:
         return "auth"
     if metodo in ("POST", "DELETE") and ruta.startswith("/api/ventas/reservas"):
         return "compra"  # reservar, pagar y cancelar
+    if metodo == "GET" and ruta.rstrip("/") == RUTA_BUSQUEDA:
+        return "busqueda"  # los relacionados quedan en el general
     return "general"
 
 
@@ -30,6 +32,7 @@ def limite_de(grupo: str, settings: Settings) -> int:
         "auth": settings.rate_limit_auth,
         "compra": settings.rate_limit_compra,
         "general": settings.rate_limit_general,
+        "busqueda": settings.rate_limit_busqueda,
     }[grupo]
 
 

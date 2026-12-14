@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { mensajeDeError } from "../api/client.js";
 import Campo from "../components/Campo.jsx";
+import MarcoAcceso from "../components/MarcoAcceso.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 import { useSesion } from "../auth/sesion.jsx";
 import { erroresContrasenia, PROVINCIAS } from "../datos.js";
@@ -65,22 +66,24 @@ export default function Registro() {
 
   if (registrado) {
     return (
-      <section className="tarjeta angosta">
+      <MarcoAcceso titulo="¡Ya casi!" bajada="Revisá tu casilla para activar la cuenta y empezar a comprar.">
         <h1>¡Ya casi!</h1>
         <p role="status">
           Te enviamos un email a <strong>{registrado}</strong> para verificar tu cuenta. Entrá al link
           para activarla.
         </p>
-        <Link to="/login">Ir a ingresar</Link>
-      </section>
+        <Link to="/login" className="btn prim">
+          Ir a ingresar
+        </Link>
+      </MarcoAcceso>
     );
   }
 
   return (
-    <section className="tarjeta">
+    <MarcoAcceso ancho titulo="Sumate a Tik-quet." bajada="Elegí tus entradas y guardalas en un solo lugar.">
       <h1>Crear cuenta</h1>
       <form onSubmit={enviar} noValidate>
-        <fieldset>
+        <fieldset className="pila">
           <legend>Datos personales</legend>
           <div className="grilla-campos">
             {campo("nombre", "Nombre", { required: true })}
@@ -91,7 +94,7 @@ export default function Registro() {
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset className="pila">
           <legend>Dirección</legend>
           <div className="grilla-campos">
             {campo("calle", "Calle", { required: true })}
@@ -111,24 +114,24 @@ export default function Registro() {
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset className="pila">
           <legend>Cuenta</legend>
           <div className="grilla-campos">
             {campo("email", "Email", { type: "email", required: true })}
             {campo("password", "Contraseña", { type: "password", required: true, minLength: 10 })}
             {campo("repetida", "Repetir contraseña", { type: "password", required: true })}
           </div>
-          <p className="tenue">Al menos 10 caracteres. Una frase larga es más segura que símbolos raros.</p>
+          <p className="tenue chico">Al menos 10 caracteres. Una frase larga es más segura que símbolos raros.</p>
         </fieldset>
 
         <Mensaje>{error}</Mensaje>
-        <button type="submit" disabled={enviando || Object.keys(locales).length > 0}>
+        <button type="submit" className="btn prim" disabled={enviando || Object.keys(locales).length > 0}>
           Registrarme
         </button>
       </form>
-      <p>
+      <p className="chico secundario">
         ¿Ya tenés cuenta? <Link to="/login">Ingresá</Link>
       </p>
-    </section>
+    </MarcoAcceso>
   );
 }

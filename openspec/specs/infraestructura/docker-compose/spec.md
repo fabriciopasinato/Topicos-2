@@ -20,10 +20,14 @@ El sistema SHALL levantarse completo con `docker compose up -d`, creando la red,
 - **THEN** los contenedores existentes se inician sin recrearse y los datos guardados siguen disponibles
 
 ### Requirement: Exposición de puertos restringida
-Solo los contenedores `frontend` y `gateway` SHALL publicar puertos al host. PostgreSQL, Redis y los microservicios SHALL ser accesibles únicamente desde la red interna de Compose.
+Solo los contenedores `frontend` y `gateway` SHALL publicar puertos al host. PostgreSQL, Redis, los microservicios y los contenedores de búsqueda (`weaviate`, `embeddings` y `llm`) SHALL ser accesibles únicamente desde la red interna de Compose.
 
 #### Scenario: Acceso directo a la base desde el host
-- **WHEN** desde el host se intenta conectar a PostgreSQL (5432) o a un microservicio (8001-8003)
+- **WHEN** desde el host se intenta conectar a PostgreSQL (5432) o a un microservicio (8001-8004)
+- **THEN** la conexión falla porque esos puertos no están publicados
+
+#### Scenario: Acceso directo a los contenedores de búsqueda
+- **WHEN** desde el host se intenta conectar a Weaviate, al servicio de embeddings o al modelo de lenguaje local
 - **THEN** la conexión falla porque esos puertos no están publicados
 
 #### Scenario: Comunicación interna por nombre de servicio
@@ -31,17 +35,22 @@ Solo los contenedores `frontend` y `gateway` SHALL publicar puertos al host. Pos
 - **THEN** la conexión se resuelve por la red interna de Compose
 
 ### Requirement: Inicialización de bases solo con volumen vacío
-El contenedor PostgreSQL SHALL crear las bases `auth_db`, `eventos_db`, `ventas_db` y `gateway_db` con sus usuarios solo cuando su volumen de datos está vacío. La inicialización SHALL crear únicamente bases, usuarios y permisos, nunca tablas.
+El contenedor PostgreSQL SHALL crear las bases `auth_db`, `eventos_db`, `ventas_db`, `gateway_db` y `descubrimiento_db` con sus usuarios solo cuando su volumen de datos está vacío. La inicialización SHALL crear únicamente bases, usuarios y permisos, nunca tablas. El mismo script SHALL poder correrse a mano sobre un volumen existente para crear las bases y usuarios que falten, sin modificar los que ya existen.
 
 #### Scenario: Volumen nuevo
 - **GIVEN** que el volumen de PostgreSQL no existe
 - **WHEN** se levanta el contenedor `postgres`
-- **THEN** existen las 4 bases y los 4 usuarios, y ninguna base tiene tablas creadas por la inicialización
+- **THEN** existen las 5 bases y los 5 usuarios, y ninguna base tiene tablas creadas por la inicialización
 
 #### Scenario: Volumen existente
 - **GIVEN** que el volumen de PostgreSQL ya contiene datos
 - **WHEN** se levanta el contenedor `postgres`
 - **THEN** la inicialización no se vuelve a ejecutar y los datos existentes se conservan
+
+#### Scenario: Base nueva en un volumen existente
+- **GIVEN** un volumen con `auth_db`, `eventos_db`, `ventas_db` y `gateway_db` con datos, y sin `descubrimiento_db`
+- **WHEN** se corre a mano el script de inicialización dentro del contenedor `postgres`
+- **THEN** se crean `descubrimiento_db` y su usuario, y las otras cuatro bases y sus datos quedan iguales
 
 ### Requirement: Aislamiento de credenciales de base por servicio
 Cada usuario de base de datos SHALL poder conectarse únicamente a la base de su servicio.
@@ -75,7 +84,7 @@ Los contenedores SHALL arrancar en este orden, esperando que la capa anterior es
 
 #### Scenario: Gateway espera a los servicios
 - **WHEN** algún microservicio todavía no está healthy
-- **THEN** el gateway no inicia hasta que los tres están healthy y Redis también
+- **THEN** el gateway no inicia hasta que `auth`, `eventos`, `ventas` y Redis están healthy
 
 #### Scenario: Microservicios independientes entre sí
 - **WHEN** `eventos` tarda en arrancar
@@ -89,6 +98,17 @@ Los contenedores SHALL arrancar en este orden, esperando que la capa anterior es
 - **GIVEN** que `ventas` está detenido
 - **WHEN** se ejecuta `docker compose up -d`
 - **THEN** `eventos-cron` arranca igual y sus reenvíos quedan pendientes hasta que `ventas` responda
+
+### Requirement: Arranque del servicio de descubrimiento
+`descubrimiento` SHALL esperar a que `postgres`, `redis`, `weaviate` y `embeddings` estén healthy, y al modelo de lenguaje local solo si su perfil está activo. El gateway SHALL NOT esperar a `descubrimiento`.
+
+#### Scenario: Descubrimiento espera su base
+- **WHEN** se ejecuta `docker compose up -d` y PostgreSQL todavía no acepta conexiones
+- **THEN** `descubrimiento` no inicia hasta que `postgres` está healthy, porque aplica sus migraciones al arrancar
+
+#### Scenario: Descubrimiento lento no frena el sistema
+- **WHEN** `weaviate` o el modelo local tardan en arrancar
+- **THEN** el gateway y el resto de los servicios arrancan igual, y `/api/descubrimiento` responde 503 hasta que `descubrimiento` esté listo
 
 ### Requirement: Healthchecks que reflejan dependencias
 Cada servicio SHALL exponer `GET /health`, que responde 200 solo si sus dependencias están disponibles. El de los microservicios SHALL verificar su base; el del gateway SHALL verificar `gateway_db` y Redis.
@@ -161,3 +181,34 @@ El contenedor `eventos-cron` SHALL usar la misma imagen que `eventos`, SHALL con
 - **GIVEN** que `eventos-cron` dejó de completar ciclos de reintento
 - **WHEN** Docker ejecuta su healthcheck
 - **THEN** el contenedor figura como unhealthy
+
+### Requirement: Modelo de lenguaje local opcional
+El contenedor del modelo de lenguaje local SHALL arrancar solo cuando su perfil de Compose está activo, elegido desde el `.env`. El modelo SHALL descargarse la primera vez que se lo usa, guardarse en un volumen y SHALL poder cambiarse por otro editando el `.env`. Los archivos del modelo SHALL NOT versionarse en el repositorio.
+
+#### Scenario: Perfil local activo
+- **GIVEN** un `.env` con el perfil del modelo local activo
+- **WHEN** se ejecuta `docker compose up -d` por primera vez
+- **THEN** se descarga el modelo configurado, el contenedor queda healthy y la búsqueda lo usa
+
+#### Scenario: Proveedor en la nube
+- **GIVEN** un `.env` sin el perfil del modelo local y con un proveedor en la nube
+- **WHEN** se ejecuta `docker compose up -d`
+- **THEN** el contenedor del modelo local no se crea ni descarga nada
+
+#### Scenario: Cambio por otro modelo local
+- **GIVEN** que ya se descargó un modelo
+- **WHEN** se cambia en el `.env` el repositorio y el archivo del modelo y se reinicia el contenedor
+- **THEN** se descarga y sirve el modelo nuevo, y el anterior sigue en el volumen
+
+### Requirement: Contenedores del índice de búsqueda
+El entorno SHALL incluir una base vectorial (`weaviate`) con sus datos en un volumen y un servicio de embeddings (`embeddings`) con un modelo multilingüe fijo, ambos con healthcheck y reinicio automático.
+
+#### Scenario: Reinicio con datos indexados
+- **GIVEN** que hay eventos indexados
+- **WHEN** se reinicia el contenedor `weaviate`
+- **THEN** los eventos siguen indexados sin reindexar
+
+#### Scenario: Embeddings sin conexión
+- **GIVEN** que las imágenes ya están descargadas
+- **WHEN** se levanta el entorno sin acceso a internet y con el perfil del modelo local inactivo
+- **THEN** la búsqueda y los relacionados funcionan con la interpretación por diccionario

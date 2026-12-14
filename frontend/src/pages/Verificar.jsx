@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client.js";
+import MarcoAcceso from "../components/MarcoAcceso.jsx";
 
 export default function Verificar() {
   const [params] = useSearchParams();
@@ -19,22 +20,26 @@ export default function Verificar() {
   }, [token]);
 
   return (
-    <section className="tarjeta angosta">
-      {estado === "verificando" && <p>Verificando tu cuenta…</p>}
+    <MarcoAcceso bajada="Activación de cuenta Tik-quet.">
+      {estado === "verificando" && <p className="tenue">Verificando tu cuenta…</p>}
       {estado === "ok" && (
         <>
           <h1>¡Cuenta verificada!</h1>
           <p role="status">Ya podés ingresar con tu email y contraseña.</p>
-          <Link to="/login">Ingresar</Link>
+          <Link to="/login" className="btn prim">
+            Ingresar
+          </Link>
         </>
       )}
       {estado === "invalido" && (
         <>
           <h1>El link no es válido</h1>
           <p role="alert">El link venció o ya se usó. Ingresá con tu email y te ofrecemos reenviarlo.</p>
-          <Link to="/login">Ir a ingresar</Link>
+          <Link to="/login" className="btn prim">
+            Ir a ingresar
+          </Link>
         </>
       )}
-    </section>
+    </MarcoAcceso>
   );
 }

@@ -7,11 +7,15 @@ Ser el único punto de entrada del frontend: valida la identidad, protege a los 
 ## Requirements
 
 ### Requirement: Punto de entrada único
-El gateway SHALL ser el único componente del backend accesible desde el host y SHALL reenviar cada request al microservicio correspondiente según el prefijo de ruta (`/api/auth`, `/api/eventos`, `/api/ventas`).
+El gateway SHALL ser el único componente del backend accesible desde el host y SHALL reenviar cada request al microservicio correspondiente según el prefijo de ruta (`/api/auth`, `/api/eventos`, `/api/ventas`, `/api/descubrimiento`).
 
 #### Scenario: Ruteo a un microservicio
 - **WHEN** el frontend envía `GET /api/eventos`
 - **THEN** el gateway reenvía la solicitud a `eventos` y devuelve su respuesta al cliente
+
+#### Scenario: Ruteo a descubrimiento
+- **WHEN** el frontend envía `GET /api/descubrimiento/buscar?q=cumbia`
+- **THEN** el gateway reenvía la solicitud a `descubrimiento` y devuelve su respuesta al cliente
 
 #### Scenario: Ruta inexistente
 - **WHEN** llega una solicitud a un prefijo que no corresponde a ningún servicio
@@ -40,7 +44,7 @@ El gateway SHALL validar la firma y la expiración del JWT de acceso con el secr
 - **THEN** el gateway responde 401 sin llamar al microservicio
 
 #### Scenario: Ruta pública sin token
-- **WHEN** llega una solicitud sin token a una ruta pública (login, registro, refresh, verificación de email, reenvío de verificación, olvidé y restablecer contraseña, consulta de cartelera)
+- **WHEN** llega una solicitud sin token a una ruta pública (login, registro, refresh, verificación de email, reenvío de verificación, olvidé y restablecer contraseña, consulta de cartelera, búsqueda de eventos y eventos relacionados)
 - **THEN** el gateway la reenvía sin headers de identidad
 
 #### Scenario: Auth caído
@@ -82,6 +86,11 @@ El gateway SHALL limitar las solicitudes por IP y por grupo de rutas usando cont
 #### Scenario: Límite estricto en compra
 - **WHEN** una IP supera el límite del grupo compra con solicitudes de reserva, pago o cancelación
 - **THEN** el gateway responde 429 con `Retry-After` antes de llamar a `ventas`
+
+#### Scenario: Límite propio de la búsqueda
+- **GIVEN** el límite por defecto de 30 búsquedas por minuto del grupo busqueda
+- **WHEN** una IP envía la búsqueda número 31 dentro del mismo minuto
+- **THEN** el gateway responde 429 con `Retry-After` antes de llamar a `descubrimiento`, y los relacionados siguen respondiéndose dentro del límite general
 
 #### Scenario: Grupos independientes
 - **WHEN** una IP agotó el límite del grupo auth

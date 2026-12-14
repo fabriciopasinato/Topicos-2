@@ -159,11 +159,11 @@ describe("6.5 filtros de la cartelera y clasificacion", () => {
     expect(await screen.findByText("Recital · DF Entertainment · Los Piojos")).toBeInTheDocument();
   });
 
-  test("filtra por tipo", async () => {
+  test("filtra por categoría", async () => {
     const consultas = cartelera();
     const { user } = renderEn("/");
     await screen.findByRole("link", { name: "Recital de prueba" });
-    await user.selectOptions(screen.getByLabelText("Tipo"), "teatro");
+    await user.selectOptions(screen.getByLabelText("Categoría"), "teatro");
     await waitFor(() => expect(consultas.at(-1).get("tipo")).toBe("teatro"));
   });
 
@@ -203,5 +203,61 @@ describe("6.5 filtros de la cartelera y clasificacion", () => {
     renderEn("/eventos/1");
     expect(await screen.findByText(aviso)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Reservar/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("relacionados", () => {
+  const RELACIONADOS = [
+    { evento_id: 2, nombre: "Otro recital", fecha: "2026-12-21T21:00:00Z", tipo: "recital", tipo_nombre: "Recital",
+      generos: [], participantes: [], recinto: "Estadio", localidad: "La Plata", provincia: "Buenos Aires",
+      estado_venta: "ultimas", puntaje: 0.8 },
+    { evento_id: 3, nombre: "Una obra", fecha: "2026-12-22T21:00:00Z", tipo: "teatro", tipo_nombre: "Teatro",
+      generos: [], participantes: [], recinto: "Teatro", localidad: "Berisso", provincia: "Buenos Aires",
+      estado_venta: "disponible", puntaje: 0.5 },
+  ];
+
+  test("se muestran y llevan a su detalle", async () => {
+    eventoYDisponibilidad();
+    server.use(http.get(`${API}/api/descubrimiento/eventos/1/relacionados`, () => HttpResponse.json(RELACIONADOS)));
+    renderEn("/eventos/1");
+    const seccion = await screen.findByRole("region", { name: "Relacionados" });
+    expect(within(seccion).getByRole("link", { name: "Otro recital" })).toHaveAttribute("href", "/eventos/2");
+    expect(within(seccion).getByRole("link", { name: "Una obra" })).toHaveAttribute("href", "/eventos/3");
+    expect(within(seccion).getByText("Últimas entradas")).toBeInTheDocument();
+  });
+
+  test("con descubrimiento caido el evento se ve normal, sin la seccion", async () => {
+    eventoYDisponibilidad();
+    let pedidos = 0;
+    server.use(
+      http.get(`${API}/api/descubrimiento/eventos/1/relacionados`, () => {
+        pedidos += 1;
+        return HttpResponse.json({ detail: "no disponible" }, { status: 503 });
+      }),
+    );
+    renderEn("/eventos/1");
+    expect(await screen.findByRole("heading", { name: "Recital de prueba" })).toBeInTheDocument();
+    await waitFor(() => expect(pedidos).toBe(1));
+    expect(screen.getByRole("button", { name: "Asiento A-1" })).toBeEnabled();
+    expect(screen.queryByRole("region", { name: "Relacionados" })).not.toBeInTheDocument();
+  });
+
+  test("sin relacionados no hay seccion", async () => {
+    eventoYDisponibilidad();
+    renderEn("/eventos/1");
+    expect(await screen.findByRole("heading", { name: "Recital de prueba" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Relacionados" })).not.toBeInTheDocument();
+  });
+
+  test("la tarjeta de la cartelera muestra generos y localidad", async () => {
+    server.use(
+      http.get(`${API}/api/eventos`, () =>
+        HttpResponse.json([{ ...EVENTO, generos: [{ codigo: "rock", nombre: "Rock" }],
+                             recinto: { ...EVENTO.recinto, localidad: "La Plata", provincia: "Buenos Aires" } }]),
+      ),
+    );
+    renderEn("/");
+    expect(await screen.findByText("Recital · Rock · DF Entertainment · Los Piojos")).toBeInTheDocument();
+    expect(screen.getByText("Estadio Central · La Plata")).toBeInTheDocument();
   });
 });

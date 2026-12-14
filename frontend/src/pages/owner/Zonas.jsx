@@ -29,44 +29,48 @@ function NuevaZona({ eventoId, sectorId, alCambiar }) {
   }
 
   return (
-    <fieldset>
+    <fieldset className="pila">
       <legend>Agregar zona</legend>
-      <label>
-        Nombre de la zona
-        <input value={zona.nombre} onChange={cambiar("nombre")} />
-      </label>
-      <label>
-        Tipo de zona
-        <select value={zona.tipo} onChange={cambiar("tipo")}>
-          <option value="general">General (sin numerar)</option>
-          <option value="numerada">Numerada</option>
-        </select>
-      </label>
-      <label>
-        Precio
-        <input type="number" min="0" step="0.01" value={zona.precio} onChange={cambiar("precio")} />
-      </label>
-      {zona.tipo === "numerada" ? (
-        <>
-          <label>
-            Filas (separadas por coma)
-            <input value={zona.filas} onChange={cambiar("filas")} />
-          </label>
-          <label>
-            Asientos por fila
-            <input type="number" min="1" value={zona.asientos_por_fila} onChange={cambiar("asientos_por_fila")} />
-          </label>
-        </>
-      ) : (
+      <div className="grilla-campos">
         <label>
-          Capacidad
-          <input type="number" min="1" value={zona.capacidad} onChange={cambiar("capacidad")} />
+          <span>Nombre de la zona</span>
+          <input value={zona.nombre} onChange={cambiar("nombre")} />
         </label>
-      )}
+        <label>
+          <span>Tipo de zona</span>
+          <select value={zona.tipo} onChange={cambiar("tipo")}>
+            <option value="general">General (sin numerar)</option>
+            <option value="numerada">Numerada</option>
+          </select>
+        </label>
+        <label>
+          <span>Precio</span>
+          <input type="number" min="0" step="0.01" value={zona.precio} onChange={cambiar("precio")} />
+        </label>
+        {zona.tipo === "numerada" ? (
+          <>
+            <label>
+              <span>Filas (separadas por coma)</span>
+              <input value={zona.filas} onChange={cambiar("filas")} />
+            </label>
+            <label>
+              <span>Asientos por fila</span>
+              <input type="number" min="1" value={zona.asientos_por_fila} onChange={cambiar("asientos_por_fila")} />
+            </label>
+          </>
+        ) : (
+          <label>
+            <span>Capacidad</span>
+            <input type="number" min="1" value={zona.capacidad} onChange={cambiar("capacidad")} />
+          </label>
+        )}
+      </div>
       <Mensaje>{error}</Mensaje>
-      <button type="button" disabled={!zona.nombre.trim() || zona.precio === ""} onClick={agregar}>
-        Agregar zona
-      </button>
+      <div>
+        <button type="button" className="secundario chico" disabled={!zona.nombre.trim() || zona.precio === ""} onClick={agregar}>
+          Agregar zona
+        </button>
+      </div>
     </fieldset>
   );
 }
@@ -96,18 +100,20 @@ export default function Zonas({ evento, editable, alCambiar }) {
   }
 
   return (
-    <section>
+    <section className="pila">
       <h2>Sectores y zonas</h2>
       {evento.sectores.length === 0 && <p className="tenue">Todavía no hay sectores.</p>}
       {evento.sectores.map((s) => (
-        <article key={s.id} className="tarjeta">
+        <article key={s.id} className="panel tarjeta pila">
           <h3>{s.nombre}</h3>
-          <ul>
+          <ul className="lista">
             {s.zonas.map((z) => (
-              <li key={z.id}>
-                {z.nombre} · {z.tipo === "numerada" ? "numerada" : "general"} · {z.capacidad} lugares · ${z.precio}{" "}
+              <li key={z.id} className="devolucion">
+                <span className="dato chico">
+                  {z.nombre} · {z.tipo === "numerada" ? "numerada" : "general"} · {z.capacidad} lugares · ${z.precio}
+                </span>
                 {editable && (
-                  <button type="button" className="enlace" onClick={() => borrarZona(z.id)}>
+                  <button type="button" className="enlace chico" onClick={() => borrarZona(z.id)}>
                     Borrar zona {z.nombre}
                   </button>
                 )}
@@ -118,12 +124,12 @@ export default function Zonas({ evento, editable, alCambiar }) {
         </article>
       ))}
       {editable && (
-        <div className="acciones">
-          <label>
-            Nuevo sector
+        <div className="panel borde acciones">
+          <label style={{ flex: 1, minWidth: "220px" }}>
+            <span>Nuevo sector</span>
             <input value={sector} onChange={(e) => setSector(e.target.value)} />
           </label>
-          <button type="button" disabled={!sector.trim()} onClick={agregarSector}>
+          <button type="button" className="secundario" disabled={!sector.trim()} onClick={agregarSector}>
             Agregar sector
           </button>
         </div>

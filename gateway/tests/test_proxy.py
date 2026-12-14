@@ -183,3 +183,11 @@ def test_cors_en_respuesta_429(crear_gateway):
     assert r.status_code == 429
     assert r.headers["access-control-allow-origin"] == "http://localhost:3000"
     assert "Retry-After" in r.headers.get("access-control-expose-headers", "")
+
+
+def test_codigos_de_acceso_exigen_token_y_se_reenvian_a_ventas(client, servicios):
+    assert client.get("/api/ventas/compras/qr").status_code == 401
+    assert servicios.llamadas == []
+    r = client.get("/api/ventas/compras/qr", headers={"Authorization": f"Bearer {token(rol='cliente')}"})
+    assert r.status_code == 200
+    assert r.json() == r.json() | {"servicio": "ventas", "ruta": "/ventas/compras/qr"}

@@ -154,3 +154,78 @@ describe("cambio de contraseña (11.4)", () => {
     expect(screen.getByRole("link", { name: "Mi perfil" })).toBeInTheDocument();
   });
 });
+
+const HISTORIAL = {
+  vistas: 4, busquedas: 2,
+  ultimas_vistas: [
+    { evento_id: 7, nombre: "Noche de Rock", veces: 2, ultima_at: "2026-12-05T10:00:00Z" },
+    { evento_id: 8, nombre: "La Nona", veces: 1, ultima_at: "2026-12-04T10:00:00Z" },
+  ],
+  ultimas_busquedas: [{ tipos: [], generos: ["rock"], localidad: "La Plata", creada_at: "2026-12-05T09:00:00Z" }],
+};
+
+function conHistorial() {
+  const borrados = { n: 0 };
+  server.use(
+    http.get(`${API}/api/auth/perfil`, () => HttpResponse.json(PERFIL)),
+    http.get(`${API}/api/descubrimiento/historial`, () => HttpResponse.json(HISTORIAL)),
+    http.delete(`${API}/api/descubrimiento/historial`, () => {
+      borrados.n += 1;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return borrados;
+}
+
+describe("tu historial en el perfil (5.3)", () => {
+  test("muestra los conteos y los últimos eventos vistos", async () => {
+    iniciarSesion();
+    conHistorial();
+    renderEn("/perfil");
+    expect(await screen.findByText("4 eventos vistos · 2 búsquedas")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Noche de Rock" })).toHaveAttribute("href", "/eventos/7");
+    expect(screen.getByRole("link", { name: "La Nona" })).toBeInTheDocument();
+  });
+
+  test("borrar con confirmación deja el historial vacío", async () => {
+    iniciarSesion();
+    const borrados = conHistorial();
+    const { user } = renderEn("/perfil");
+    await user.click(await screen.findByRole("button", { name: "Borrar mi historial" }));
+    await user.click(screen.getByRole("button", { name: "Sí, borrar" }));
+    expect(await screen.findByText("0 eventos vistos · 0 búsquedas")).toBeInTheDocument();
+    expect(screen.getByText("Borramos tu historial.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Noche de Rock" })).not.toBeInTheDocument();
+    expect(borrados.n).toBe(1);
+  });
+
+  test("cancelar la confirmación no borra", async () => {
+    iniciarSesion();
+    const borrados = conHistorial();
+    const { user } = renderEn("/perfil");
+    await user.click(await screen.findByRole("button", { name: "Borrar mi historial" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByText("4 eventos vistos · 2 búsquedas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Borrar mi historial" })).toBeInTheDocument();
+    expect(borrados.n).toBe(0);
+  });
+
+  test("un owner no ve el bloque", async () => {
+    iniciarSesion("event_owner");
+    server.use(http.get(`${API}/api/auth/perfil`, () => HttpResponse.json({ ...PERFIL, rol: "event_owner" })));
+    renderEn("/perfil");
+    await screen.findByText("30123456");
+    expect(screen.queryByRole("heading", { name: "Tu historial" })).not.toBeInTheDocument();
+  });
+
+  test("si el servicio no responde, el perfil se muestra con el aviso del bloque", async () => {
+    iniciarSesion();
+    server.use(
+      http.get(`${API}/api/auth/perfil`, () => HttpResponse.json(PERFIL)),
+      http.get(`${API}/api/descubrimiento/historial`, () => HttpResponse.json({ detail: "x" }, { status: 503 })),
+    );
+    renderEn("/perfil");
+    expect(await screen.findByText("No pudimos cargar tu historial. Probá más tarde.")).toBeInTheDocument();
+    expect(screen.getByText("30123456")).toBeInTheDocument();
+  });
+});

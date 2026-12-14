@@ -30,7 +30,7 @@ const esPublicaDeAuth = (ruta) => RUTAS_PUBLICAS_AUTH.includes(ruta.split("?")[0
 
 /**
  * Lecturas que tienen sentido sin sesion (cartelera, detalle de un evento,
- * tipos, recintos y disponibilidad). Si la sesion fue revocada, se repiten
+ * tipos, generos, recintos, disponibilidad, busqueda y relacionados). Si la sesion fue revocada, se repiten
  * sin token en vez de llevar al login. /api/eventos/mios no esta: el gateway
  * lo deja pasar sin token, pero sin sesion no hay "mis eventos".
  */
@@ -38,6 +38,9 @@ const LECTURAS_PUBLICAS = [
   /^\/api\/eventos$/,
   /^\/api\/eventos\/(tipos|recintos|\d+)$/,
   /^\/api\/ventas\/eventos\/\d+\/disponibilidad$/,
+  /^\/api\/eventos\/generos$/,
+  /^\/api\/descubrimiento\/buscar$/,
+  /^\/api\/descubrimiento\/eventos\/\d+\/relacionados$/,
 ];
 
 export function esLecturaPublica(metodo, ruta) {

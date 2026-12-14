@@ -5,14 +5,14 @@ import pytest
 from sqlalchemy import func, select, text
 
 from app.models import Organizador, Participante
-from tests.helpers import datos_evento
+from tests.helpers import datos_recinto, datos_evento
 
 OWNER = {"X-User-Id": "10", "X-User-Role": "event_owner"}
 
 
 @pytest.fixture
 def recinto(client):
-    return client.post("/eventos/recintos", json={"nombre": "Estadio"}, headers=OWNER).json()
+    return client.post("/eventos/recintos", json=datos_recinto("Estadio"), headers=OWNER).json()
 
 
 def _crear(client, recinto, **cambios):

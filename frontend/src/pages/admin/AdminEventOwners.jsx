@@ -31,8 +31,8 @@ export default function AdminEventOwners() {
   }
 
   return (
-    <section className="tarjeta angosta">
-      <p><Link to="/admin/usuarios">Volver al listado</Link></p>
+    <section className="panel tarjeta angosta pila">
+      <p><Link to="/admin/usuarios" className="chico">← Volver al listado</Link></p>
       <h1>Alta de organizador</h1>
       <form onSubmit={enviar} noValidate>
         <Campo label="Email" nombre="email" type="email" value={email}
@@ -41,7 +41,9 @@ export default function AdminEventOwners() {
                onChange={(e) => setPassword(e.target.value)} error={locales.contrasenia || errores.password} />
         <Mensaje>{error}</Mensaje>
         {creado && <Mensaje tipo="info">Organizador {creado} creado.</Mensaje>}
-        <button type="submit" disabled={!email || !password || Boolean(locales.contrasenia)}>Crear organizador</button>
+        <button type="submit" className="btn prim ancho" disabled={!email || !password || Boolean(locales.contrasenia)}>
+          Crear organizador
+        </button>
       </form>
     </section>
   );

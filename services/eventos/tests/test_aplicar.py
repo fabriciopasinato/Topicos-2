@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from app import servicio
 from app.models import EstadoOperacion, OperacionVentas, TipoOperacion
-from tests.helpers import datos_evento
+from tests.helpers import datos_recinto, datos_evento
 
 OWNER = {"X-User-Id": "10", "X-User-Role": "event_owner"}
 FECHA_ORIGINAL = datetime.now(UTC) + timedelta(days=30)
@@ -16,7 +16,7 @@ FECHA_ORIGINAL = datetime.now(UTC) + timedelta(days=30)
 @pytest.fixture
 def evento_id(client, db_session):
     """Evento publicado, como si ventas ya tuviera su inventario."""
-    recinto = client.post("/eventos/recintos", json={"nombre": "Estadio"}, headers=OWNER).json()["id"]
+    recinto = client.post("/eventos/recintos", json=datos_recinto("Estadio"), headers=OWNER).json()["id"]
     evento_id = client.post("/eventos", json=datos_evento(recinto), headers=OWNER).json()["id"]
     db_session.execute(text("UPDATE eventos SET estado = 'publicado', fecha = :f WHERE id = :e"),
                        {"f": FECHA_ORIGINAL, "e": evento_id})

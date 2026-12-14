@@ -1,12 +1,12 @@
 # Mockups de Tik-quet
 
-Prototipo navegable de todas las pantallas de la ticketera con la marca Tik-quet aplicada, en versión escritorio (1280 px) y celular (390 px). Es documentación de diseño: no es código de la app. El frontend React no cambia.
+Prototipo navegable de todas las pantallas de la ticketera con la marca Tik-quet aplicada, en versión escritorio (1280 px) y celular (390 px). Es documentación de diseño en paridad con las pantallas vigentes del frontend React (incluyendo búsqueda en lenguaje natural, «Para vos», relacionados, historial, géneros y localidad/provincia de recintos).
 
 - `index.html`: índice de pantallas por rol, con la tabla de correspondencia con el frontend.
 - `pantallas/`: una página HTML por pantalla (`<rol>-<pantalla>.html`). Cada una se adapta sola a escritorio y celular. `_componentes.html` muestra las piezas comunes.
 - `css/tikquet.css`: tokens y componentes con los valores del manual de marca (`docs/marca/`). Es la base para aplicar la marca al frontend.
 - `js/mockup.js`: arma el marco común (franja de mockup, encabezado según el rol y barra inferior del celular). No es código de la app.
-- `img/qr-decorativo.svg`: QR de adorno, no codifica nada.
+- `img/qr-decorativo.svg`: QR de adorno, no codifica nada. En la app el QR es rotativo: lo entrega `GET /api/ventas/compras/qr` y cambia cada 5 minutos.
 - `fuente/generar_mockups.py`: genera `mockups-tik-quet.pdf`.
 
 ## Ver el prototipo
@@ -33,13 +33,15 @@ Tarda alrededor de un minuto. Además del PDF, actualiza las miniaturas de `img/
 
 Antes de capturar, el script verifica los enlaces entre pantallas, las rutas a los logos y que las fuentes hayan cargado. Si algo falla, corta con un mensaje y no genera el PDF.
 
-Opciones para revisar sin pisar nada:
+Opciones para revisar sin pisar nada o verificar enlaces sin navegador:
 
 ```
+python3 docs/mockups/fuente/generar_mockups.py --verificar
 python docs/mockups/fuente/generar_mockups.py --capturas salida/ --solo cliente-reserva.html
 python docs/mockups/fuente/generar_mockups.py --revisar salida/
 ```
 
+- `--verificar`: valida en Python puro todos los enlaces entre pantallas, recursos CSS/SVG y que cada HTML de `pantallas/` figure en `LISTA` (sin requerir Playwright).
 - `--capturas DIR`: solo captura las pantallas (todas, o las de `--solo`) en `DIR`, sin generar el PDF.
 - `--revisar DIR`: genera el PDF y guarda en `DIR` una imagen por página, para revisarlo sin abrirlo.
 

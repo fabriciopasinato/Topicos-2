@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
 import Campo from "../components/Campo.jsx";
 import Mensaje from "../components/Mensaje.jsx";
@@ -39,7 +40,10 @@ export default function CambiarContrasenia() {
   }
 
   return (
-    <section className="tarjeta angosta">
+    <section className="panel tarjeta angosta pila">
+      <Link to="/perfil" className="chico">
+        ← Mi perfil
+      </Link>
       <h1>Cambiar contraseña</h1>
       <form onSubmit={enviar} noValidate>
         <Campo label="Contraseña actual" nombre="actual" type="password" value={actual}
@@ -53,7 +57,7 @@ export default function CambiarContrasenia() {
         {listo && (
           <Mensaje tipo="info">Contraseña actualizada. Se cerraron tus otras sesiones.</Mensaje>
         )}
-        <button type="submit" disabled={!actual || !nueva || Object.keys(locales).length > 0}>
+        <button type="submit" className="btn prim ancho" disabled={!actual || !nueva || Object.keys(locales).length > 0}>
           Cambiar contraseña
         </button>
       </form>

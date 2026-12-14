@@ -23,14 +23,25 @@
         <label class="campo"><span>Nombre</span><input value="Noche de Jazz"></label>
         <div class="campos-2">
           <label class="campo"><span>Fecha y hora de inicio</span><input value="10/04/2027 21:00"></label>
-          <label class="campo"><span>Tipo</span><select><option>Recital</option></select></label>
+          <label class="campo"><span>Categoría</span><select><option>Recital</option></select></label>
         </div>
+        <fieldset class="pila"><legend>Géneros (hasta 5)</legend>
+          <div class="opciones">
+            <label class="opcion activa"><input type="checkbox" checked><span>Jazz</span></label>
+            <label class="opcion activa"><input type="checkbox" checked><span>Acústico</span></label>
+            <label class="opcion"><input type="checkbox"><span>Rock alternativo</span></label>
+            <label class="opcion"><input type="checkbox"><span>Indie</span></label>
+            <label class="opcion"><input type="checkbox"><span>Cumbia</span></label>
+          </div>
+        </fieldset>
         <label class="campo"><span>Recinto</span><select><option>Elegí un recinto</option></select></label>
         <div class="alta-recinto pila">
           <b>Agregar un recinto</b>
           <div class="campos-2">
             <label class="campo"><span>Nombre del recinto</span><input value="Centro de Convenciones Ribera"></label>
             <label class="campo"><span>Dirección</span><input value="Av. Costanera 2200"></label>
+            <label class="campo"><span>Localidad</span><input value="La Plata"></label>
+            <label class="campo"><span>Provincia</span><select><option>Buenos Aires</option></select></label>
           </div>
           <a class="btn sec chico" style="align-self:flex-start">Guardar recinto</a>
         </div>
@@ -62,10 +73,11 @@
 </section>
 
 <section class="variante">
-  <div class="mk-rotulo">Edición de un evento publicado</div>
+  <div class="mk-rotulo">Edición de un evento publicado · cambio de categoría</div>
   <form class="panel pila media">
     <h3>Datos del evento</h3>
     <label class="campo"><span>Nombre</span><input value="Marea Alta en vivo"></label>
+    <div class="mensaje info">Se quitó el género Jazz: no corresponde a la categoría elegida.</div>
     <label class="campo"><span>Descripción</span><textarea>Presentación del disco «Marejada». Apertura de puertas a las 19:30 h.</textarea></label>
     <p class="secundario chico">Con el evento publicado no se cambia el recinto: la fecha se cambia con «Reprogramar».</p>
     <div class="mensaje exito">Cambios guardados.</div>

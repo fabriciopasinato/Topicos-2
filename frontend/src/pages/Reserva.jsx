@@ -75,45 +75,55 @@ export default function Reserva() {
     }
   }
 
-  if (!reserva) return error ? <Mensaje>{error}</Mensaje> : <p>Cargando reserva…</p>;
+  if (!reserva) return error ? <Mensaje>{error}</Mensaje> : <p className="tenue">Cargando reserva…</p>;
 
   if (orden || reserva.estado === "pagada") {
     return (
-      <section className="tarjeta angosta">
+      <section className="panel angosta pila">
+        <span className="chip exito" style={{ justifySelf: "start" }}>
+          Pago confirmado
+        </span>
         <h1>¡Compra confirmada!</h1>
-        <p>Total pagado: ${orden?.total ?? reserva.total}</p>
-        <Link to="/compras">Ver mis compras</Link>
+        <p className="dato total">Total pagado: ${orden?.total ?? reserva.total}</p>
+        <Link to="/compras" className="btn prim">
+          Ver mis compras
+        </Link>
       </section>
     );
   }
 
   if (vencida) {
     return (
-      <section className="tarjeta angosta">
+      <section className="panel angosta pila">
+        <span className="chip aviso" style={{ justifySelf: "start" }}>
+          Tiempo agotado
+        </span>
         <h1>La reserva venció</h1>
-        <p>Los tickets volvieron a estar disponibles para otros compradores.</p>
-        <Link to={`/eventos/${reserva.evento_id}`}>Volver a elegir</Link>
+        <p className="tenue">Los tickets volvieron a estar disponibles para otros compradores.</p>
+        <Link to={`/eventos/${reserva.evento_id}`} className="btn prim">
+          Volver a elegir
+        </Link>
       </section>
     );
   }
 
   return (
-    <section className="tarjeta angosta">
+    <section className="panel angosta pila">
       <h1>Tu reserva</h1>
-      <p className="cuenta-regresiva" aria-live="polite">
-        Tenés <strong>{mmss(restante)}</strong> para pagar
+      <p className="tiempo cuenta-regresiva" aria-live="polite">
+        Tenés <strong className="dato">{mmss(restante)}</strong> para pagar
       </p>
-      <ul>
+      <ul className="lista">
         {reserva.tickets.map((t) => (
-          <li key={t.id}>
+          <li key={t.id} className="devolucion dato chico">
             {t.tipo_zona === "numerada" ? `Asiento ${t.fila}-${t.numero}` : "Entrada general"} · ${t.precio}
           </li>
         ))}
       </ul>
-      <p>Total: ${reserva.total}</p>
+      <p className="total dato">Total: ${reserva.total}</p>
       <Mensaje>{error}</Mensaje>
       <div className="acciones">
-        <button type="button" onClick={pagar} disabled={enviando}>
+        <button type="button" className="btn prim" onClick={pagar} disabled={enviando}>
           Pagar
         </button>
         <button type="button" className="secundario" onClick={cancelar} disabled={enviando}>

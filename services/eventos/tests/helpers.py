@@ -60,3 +60,7 @@ class VentasFalsa:
                     estado["cancelado"] = True
                 elif fecha_inicio is not None and not estado["cancelado"]:
                     estado["fecha_inicio"] = fecha_inicio
+
+
+def datos_recinto(nombre: str = "Estadio", **cambios) -> dict:
+    return {"nombre": nombre, "localidad": "La Plata", "provincia": "Buenos Aires", **cambios}
