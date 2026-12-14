@@ -114,3 +114,7 @@ def test_ruta_con_puntos_no_esquiva_el_limite_de_login(crear_gateway, servicios)
         status, _ = solicitud_cruda(client, "POST", "/api/auth/../auth/login", token=token())
         assert status == 404
     assert servicios.llamadas == []
+
+
+def test_codigos_de_acceso_van_al_limite_general():
+    assert rate_limit.grupo_de("GET", "/api/ventas/compras/qr") == "general"

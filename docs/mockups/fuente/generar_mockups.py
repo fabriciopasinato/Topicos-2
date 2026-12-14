@@ -87,8 +87,9 @@ LISTA = [
              "Reserva vigente con el tiempo restante y pago. Variantes: reserva vencida y compra confirmada con "
              "las entradas."),
     Pantalla("cliente-compras.html", "cliente", "Mis compras y devoluciones", "/compras", "pages/Compras.jsx",
-             "Órdenes con sus entradas en el formato del manual. Pedido de devolución con motivo y sus estados: "
-             "pendiente, aprobada y rechazada."),
+             "Órdenes con sus entradas en el formato del manual: evento, recinto, sector y zona, y QR rotativo con "
+             "cuenta regresiva. QR ampliado, error al cargar el QR o el evento, pedido de devolución con motivo y "
+             "sus estados: pendiente, aprobada y rechazada."),
     Pantalla("cliente-perfil.html", "cliente", "Mi perfil y Tu historial", "/perfil",
              "pages/Perfil.jsx · components/TuHistorial.jsx",
              "Datos fijos y auditoría, formulario editable con error de campo, tarjeta «Tu historial» con conteos, "

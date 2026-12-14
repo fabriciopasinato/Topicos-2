@@ -6,7 +6,7 @@ Prototipo navegable de todas las pantallas de la ticketera con la marca Tik-quet
 - `pantallas/`: una página HTML por pantalla (`<rol>-<pantalla>.html`). Cada una se adapta sola a escritorio y celular. `_componentes.html` muestra las piezas comunes.
 - `css/tikquet.css`: tokens y componentes con los valores del manual de marca (`docs/marca/`). Es la base para aplicar la marca al frontend.
 - `js/mockup.js`: arma el marco común (franja de mockup, encabezado según el rol y barra inferior del celular). No es código de la app.
-- `img/qr-decorativo.svg`: QR de adorno, no codifica nada.
+- `img/qr-decorativo.svg`: QR de adorno, no codifica nada. En la app el QR es rotativo: lo entrega `GET /api/ventas/compras/qr` y cambia cada 5 minutos.
 - `fuente/generar_mockups.py`: genera `mockups-tik-quet.pdf`.
 
 ## Ver el prototipo

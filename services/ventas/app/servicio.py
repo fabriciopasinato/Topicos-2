@@ -12,6 +12,8 @@ las consultas (DISPONIBLE_EFECTIVO). El reloj es siempre now() de PostgreSQL.
 import hashlib
 import json
 import logging
+import secrets
+import time
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -20,6 +22,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
+from app import codigo_acceso
 from app.config import get_settings
 from app.models import (
     ACTIVA, CANCELADA, DEVOLUCION_APROBADA, DEVOLUCION_PENDIENTE, ESTADOS_DEVOLUCION, PAGADA, VENTA_AGOTADO, VENTA_DISPONIBLE,
@@ -424,7 +427,10 @@ def pagar(session: Session, reserva_id: int, user_id: int) -> Orden:
         session.rollback()
         raise ReservaNoVigente()
 
-    session.execute(insert(OrdenItem), [{"orden_id": orden_id, "ticket_id": v.id, "precio": v.precio} for v in vendidos])
+    session.execute(insert(OrdenItem), [
+        {"orden_id": orden_id, "ticket_id": v.id, "precio": v.precio, "secreto": secrets.token_bytes(32).hex()}
+        for v in vendidos
+    ])
     session.execute(
         text("UPDATE ordenes SET total = :t WHERE id = :o"), {"t": sum(v.precio for v in vendidos), "o": orden_id}
     )
@@ -458,6 +464,46 @@ def cancelar(session: Session, reserva_id: int, user_id: int) -> None:
         {"r": reserva_id},
     )
     session.commit()
+
+
+# --- Codigos de acceso -------------------------------------------------------------
+
+def _ahora() -> float:
+    return time.time()
+
+
+def codigos_de_acceso(session: Session, user_id: int) -> dict:
+    """Codigo de la ventana actual de cada item vigente del usuario. Una sola
+    sentencia: una devolucion o cancelacion confirmada antes de la consulta ya
+    la excluye, sin locks."""
+    s = get_settings()
+    filas = session.execute(
+        text(
+            "SELECT oi.id, oi.secreto "
+            "FROM orden_items oi "
+            "JOIN ordenes o ON o.id = oi.orden_id "
+            "JOIN tickets t ON t.id = oi.ticket_id "
+            "LEFT JOIN inventario_eventos ie ON ie.evento_id = t.evento_id "
+            "WHERE o.user_id = :u "
+            "  AND NOT EXISTS (SELECT 1 FROM devoluciones d "
+            "                  WHERE d.orden_item_id = oi.id AND d.estado = 'aprobada') "
+            "  AND NOT COALESCE(ie.cancelado, FALSE) "
+            "  AND (ie.fecha_inicio IS NULL OR ie.fecha_inicio + make_interval(hours => :h) > now()) "
+            "ORDER BY oi.id"
+        ),
+        {"u": user_id, "h": s.qr_horas_tras_inicio},
+    ).all()
+
+    ahora = _ahora()
+    ventana = codigo_acceso.ventana(ahora, s.qr_ventana_segundos)
+    return {
+        "ventana_segundos": s.qr_ventana_segundos,
+        "vence_at": codigo_acceso.vence_at(ventana, s.qr_ventana_segundos),
+        "segundos_restantes": codigo_acceso.segundos_restantes(ahora, s.qr_ventana_segundos),
+        "codigos": [
+            {"orden_item_id": f.id, "contenido": codigo_acceso.contenido(f.secreto, f.id, ventana)} for f in filas
+        ],
+    }
 
 
 # --- Historial ----------------------------------------------------------------------

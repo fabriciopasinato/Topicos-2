@@ -126,6 +126,8 @@ services:
       RESERVA_TTL_MINUTES: ${RESERVA_TTL_MINUTES}
       RESERVA_MAX_TICKETS: ${RESERVA_MAX_TICKETS}
       UMBRAL_ULTIMAS: ${UMBRAL_ULTIMAS:-0.9}
+      QR_VENTANA_SEGUNDOS: ${QR_VENTANA_SEGUNDOS:-300}
+      QR_HORAS_TRAS_INICIO: ${QR_HORAS_TRAS_INICIO:-6}
     depends_on:
       postgres:
         condition: service_healthy

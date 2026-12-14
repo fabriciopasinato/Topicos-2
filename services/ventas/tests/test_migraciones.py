@@ -73,7 +73,8 @@ def test_indice_unico_parcial_devoluciones_permite_rechazadas_y_bloquea_duplicad
     db_session.execute(text("INSERT INTO ordenes (id, user_id, reserva_id, total) VALUES (1, 20, 1, 100)"))
     db_session.execute(text("INSERT INTO tickets (id, evento_id, zona_id, tipo_zona, fila, numero, precio, estado, orden_id) "
                             "VALUES (1, 1, 10, 'numerada', 'A', 1, 100, 'vendido', 1)"))
-    db_session.execute(text("INSERT INTO orden_items (id, orden_id, ticket_id, precio) VALUES (1, 1, 1, 100)"))
+    db_session.execute(text("INSERT INTO orden_items (id, orden_id, ticket_id, precio, secreto) "
+                            "VALUES (1, 1, 1, 100, repeat('a', 64))"))
 
     # Multiples rechazadas para el mismo orden_item_id estan permitidas.
     db_session.execute(text("INSERT INTO devoluciones (orden_item_id, orden_id, ticket_id, user_id, estado) "
@@ -134,3 +135,30 @@ def test_migracion_0005_indices_del_feed_de_compras(engine, alembic_config):
         assert {"ix_ordenes_created_at", "ix_devoluciones_resuelto_at"} <= indices()
     finally:
         command.upgrade(alembic_config, "head")
+
+
+def test_migracion_0006_da_un_secreto_propio_a_cada_item_ya_comprado(engine, alembic_config):
+    try:
+        command.downgrade(alembic_config, "0005")
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO reservas (id, user_id, evento_id, cantidad, hasta, estado) "
+                           "VALUES (1, 20, 1, 2, now(), 'pagada')"))
+            c.execute(text("INSERT INTO ordenes (id, user_id, reserva_id, total) VALUES (1, 20, 1, 200)"))
+            for n in (1, 2):
+                c.execute(text("INSERT INTO tickets (id, evento_id, zona_id, tipo_zona, fila, numero, precio, estado, orden_id) "
+                               "VALUES (:n, 1, 10, 'numerada', 'A', :n, 100, 'vendido', 1)"), {"n": n})
+                c.execute(text("INSERT INTO orden_items (id, orden_id, ticket_id, precio) VALUES (:n, 1, :n, 100)"),
+                          {"n": n})
+        command.upgrade(alembic_config, "head")
+        with engine.connect() as c:
+            secretos = c.execute(text("SELECT secreto FROM orden_items ORDER BY id")).scalars().all()
+        assert len(secretos) == 2 and secretos[0] != secretos[1]
+        assert all(len(s) == 64 and int(s, 16) >= 0 for s in secretos)
+        assert not next(col for col in inspect(engine).get_columns("orden_items") if col["name"] == "secreto")["nullable"]
+
+        command.downgrade(alembic_config, "0005")
+        assert "secreto" not in {col["name"] for col in inspect(engine).get_columns("orden_items")}
+    finally:
+        command.upgrade(alembic_config, "head")
+        with engine.begin() as c:
+            c.execute(text("TRUNCATE reservas, ordenes, tickets, orden_items RESTART IDENTITY CASCADE"))

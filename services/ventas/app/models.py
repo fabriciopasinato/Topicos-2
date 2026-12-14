@@ -121,6 +121,9 @@ class OrdenItem(Base):
     orden_id: Mapped[int] = mapped_column(ForeignKey("ordenes.id", ondelete="CASCADE"), index=True)
     ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"))
     precio: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    # Firma los codigos de acceso de esta compra. Es por item y no por ticket: un
+    # ticket revendido tiene que invalidar los codigos del comprador anterior.
+    secreto: Mapped[str] = mapped_column(String(64))
 
 
 class IdempotencyKey(Base):
