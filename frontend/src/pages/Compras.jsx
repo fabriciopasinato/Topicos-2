@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeDeError } from "../api/client.js";
+import { QrAmpliado, QrCodigo, textoDeCuenta, useCodigosDeAcceso } from "../components/CodigoQr.jsx";
 import Mensaje from "../components/Mensaje.jsx";
 import { formatearFecha } from "./Cartelera.jsx";
 
@@ -10,15 +11,26 @@ const ETIQUETA_DEVOLUCION = {
   rechazada: { texto: "Devolución rechazada", clase: "error" },
 };
 
-const ETIQUETA_EVENTO = {
-  cancelado: "Evento cancelado",
-  finalizado: "Evento finalizado",
-};
-
 function puedeSolicitarDevolucion(ticket) {
   if (!ticket.orden_item_id) return false;
   if (ticket.evento_estado === "finalizado") return false;
   return !ticket.devolucion || ticket.devolucion.estado === "rechazada";
+}
+
+/** Nombre, recinto y sector · zona de la entrada, segun el detalle de eventos. */
+function estaAnulada(ticket) {
+  return ticket.devolucion?.estado === "aprobada" || ticket.evento_estado === "cancelado";
+}
+
+function datosDelEvento(evento, zonaId) {
+  if (!evento) return null;
+  const { recinto } = evento;
+  const lugar = recinto?.localidad ? `${recinto.nombre} · ${recinto.localidad}` : recinto?.nombre;
+  for (const sector of evento.sectores ?? []) {
+    const zona = sector.zonas.find((z) => z.id === zonaId);
+    if (zona) return { nombre: evento.nombre, lugar, zona: `${sector.nombre} · ${zona.nombre}` };
+  }
+  return { nombre: evento.nombre, lugar, zona: null };
 }
 
 export default function Compras() {
@@ -28,6 +40,13 @@ export default function Compras() {
   const [itemActivo, setItemActivo] = useState(null);
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // evento_id -> detalle, o null si eventos no lo devolvio.
+  const [eventos, setEventos] = useState({});
+  const eventosPedidos = useRef(new Set());
+  const qr = useCodigosDeAcceso(compras?.length > 0);
+  const contenidoQrDe = (ticket) => (ticket && !estaAnulada(ticket) ? qr.codigos[ticket.orden_item_id] : undefined);
+  const [qrAbierto, setQrAbierto] = useState(null);
+  const botonesQr = useRef({});
 
   const cargar = useCallback(async () => {
     try {
@@ -41,6 +60,24 @@ export default function Compras() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    if (!compras) return;
+    const nuevos = [...new Set(compras.flatMap((c) => c.tickets.map((t) => t.evento_id)))].filter(
+      (id) => !eventosPedidos.current.has(id),
+    );
+    if (nuevos.length === 0) return;
+    nuevos.forEach((id) => eventosPedidos.current.add(id));
+    Promise.allSettled(nuevos.map((id) => api(`/api/eventos/${id}`))).then((resultados) => {
+      setEventos((previos) => {
+        const siguientes = { ...previos };
+        resultados.forEach((r, i) => {
+          siguientes[nuevos[i]] = r.status === "fulfilled" ? r.value : null;
+        });
+        return siguientes;
+      });
+    });
+  }, [compras]);
 
   async function enviarDevolucion(e) {
     e.preventDefault();
@@ -64,6 +101,12 @@ export default function Compras() {
     }
   }
 
+  function cerrarQr() {
+    const id = qrAbierto?.ordenItemId;
+    setQrAbierto(null);
+    botonesQr.current[id]?.focus();
+  }
+
   if (error && !compras) return <Mensaje>{error}</Mensaje>;
   if (!compras) return <p className="tenue">Cargando compras…</p>;
 
@@ -75,6 +118,14 @@ export default function Compras() {
       </div>
       <Mensaje tipo="info">{aviso}</Mensaje>
       <Mensaje>{error}</Mensaje>
+      {qr.error && Object.keys(qr.codigos).length === 0 && (
+        <div className="aviso-qr" role="status">
+          <span>No pudimos cargar el QR</span>
+          <button type="button" className="secundario chico" onClick={qr.reintentar}>
+            Reintentar
+          </button>
+        </div>
+      )}
       {compras.length === 0 ? (
         <div className="vacio pila">
           <p>Todavía no compraste entradas.</p>
@@ -92,12 +143,15 @@ export default function Compras() {
               </div>
               <ul className="lista">
                 {c.tickets.map((t) => {
-                  const etiquetaEvento = ETIQUETA_EVENTO[t.evento_estado];
                   const dev = t.devolucion ? ETIQUETA_DEVOLUCION[t.devolucion.estado] : null;
                   const abierto = itemActivo === t.orden_item_id;
-                  const anulada = t.devolucion?.estado === "aprobada" || t.evento_estado === "cancelado";
+                  const anulada = estaAnulada(t);
+                  const datos = datosDelEvento(eventos[t.evento_id], t.zona_id);
+                  const nombreEvento = datos?.nombre ?? `Evento #${t.evento_id}`;
+                  const acceso = t.fila ? `Asiento ${t.fila}-${t.numero}` : "Entrada general";
+                  const contenidoQr = contenidoQrDe(t);
                   return (
-                    <li key={t.orden_item_id ?? t.ticket_id} className="pila">
+                    <li key={t.orden_item_id ?? t.ticket_id} className="pila" data-testid="entrada">
                       <div className={`entrada${anulada ? " anulada" : ""}`}>
                         <div className="cuerpo">
                           <div className="afiche a1 franja" aria-hidden="true">
@@ -111,16 +165,14 @@ export default function Compras() {
                                 aria-hidden="true"
                                 className="logo-entrada"
                               />
-                              {etiquetaEvento && (
-                                <span className={`chip ${t.evento_estado === "cancelado" ? "error" : "neutro"}`}>
-                                  {etiquetaEvento}
-                                </span>
-                              )}
                             </div>
                             <div>
                               <span className="tipo-e">{t.fila ? "Asiento numerado" : "Entrada general"}</span>
+                              <h3 className="evento-e">{nombreEvento}</h3>
+                              {datos?.lugar && <p className="chico lugar-e">{datos.lugar}</p>}
+                              {datos?.zona && <p className="chico lugar-e">{datos.zona}</p>}
                               <p className="dato">
-                                {t.fila ? `Asiento ${t.fila}-${t.numero}` : "Entrada general"} · ${t.precio}
+                                {acceso} · ${t.precio}
                               </p>
                               {t.evento_fecha_inicio && (
                                 <p className="chico secundario">{formatearFecha(t.evento_fecha_inicio)}</p>
@@ -130,7 +182,30 @@ export default function Compras() {
                         </div>
                         <div className="corte" aria-hidden="true" />
                         <div className="talon">
-                          <span className="chico tenue">Entrada</span>
+                          {contenidoQr ? (
+                            <>
+                              <button
+                                type="button"
+                                className="qr-boton"
+                                ref={(el) => {
+                                  botonesQr.current[t.orden_item_id] = el;
+                                }}
+                                aria-label={`Ampliar QR de la entrada ${acceso} de ${nombreEvento}`}
+                                onClick={() =>
+                                  setQrAbierto({ ordenItemId: t.orden_item_id, nombre: nombreEvento, acceso })
+                                }
+                              >
+                                <QrCodigo
+                                  contenido={contenidoQr}
+                                  titulo={`QR de la entrada ${acceso} de ${nombreEvento}`}
+                                  tamanio={104}
+                                />
+                              </button>
+                              <span className="chico tenue dato">{textoDeCuenta(qr.segundos)}</span>
+                            </>
+                          ) : (
+                            <span className="chico tenue">Entrada</span>
+                          )}
                           <div className="codigo dato">Ticket #{t.ticket_id ?? t.orden_item_id}</div>
                           <div className="chico tenue dato">Orden #{c.id}</div>
                         </div>
@@ -201,6 +276,14 @@ export default function Compras() {
             </li>
           ))}
         </ul>
+      )}
+      {qrAbierto && (
+        <QrAmpliado
+          entrada={qrAbierto}
+          contenido={contenidoQrDe(compras.flatMap((c) => c.tickets).find((t) => t.orden_item_id === qrAbierto.ordenItemId))}
+          segundos={qr.segundos}
+          alCerrar={cerrarQr}
+        />
       )}
     </section>
   );

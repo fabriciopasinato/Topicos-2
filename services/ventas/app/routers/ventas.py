@@ -94,6 +94,18 @@ class OrdenOut(BaseModel):
     total: float
 
 
+class CodigoAccesoOut(BaseModel):
+    orden_item_id: int
+    contenido: str
+
+
+class CodigosAccesoOut(BaseModel):
+    ventana_segundos: int
+    vence_at: datetime
+    segundos_restantes: int
+    codigos: list[CodigoAccesoOut]
+
+
 class DevolucionIn(BaseModel):
     orden_item_id: int = Field(gt=0)
     motivo: str | None = Field(default=None, max_length=500)
@@ -271,6 +283,15 @@ def cancelar(reserva_id: int, session: Session = Depends(get_session), identidad
 @router.get("/ventas/compras")
 def compras(session: Session = Depends(get_session), identidad: Identidad = Depends(cliente)):
     return servicio.compras_de(session, identidad.user_id)
+
+
+@router.get("/ventas/compras/qr", response_model=CodigosAccesoOut)
+def codigos_de_acceso(
+    response: Response, session: Session = Depends(get_session), identidad: Identidad = Depends(cliente)
+):
+    # Cambia en cada ventana: ningun intermediario tiene que guardarlo.
+    response.headers["Cache-Control"] = "no-store"
+    return servicio.codigos_de_acceso(session, identidad.user_id)
 
 
 @router.post("/ventas/devoluciones", status_code=status.HTTP_201_CREATED, response_model=DevolucionOut)

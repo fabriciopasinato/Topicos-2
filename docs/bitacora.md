@@ -137,6 +137,21 @@ Alcance de la Etapa III según `openspec/config.yaml`, hecho durante la Etapa I.
   - Un evento que empieza no cambia la versión del índice, y la respuesta en cache podía seguir mostrándolo hasta 10 minutos: al leer la cache se descartan los que ya empezaron.
 - **Evidencia:** change `para-vos-recomendaciones`; tests `test_para_vos.py`, `test_recomendaciones.py`, `test_senales.py` (descubrimiento) y `test_feed_compras.py` (ventas).
 
+### 2026-12-14 — Entradas con datos del evento y QR rotativo (PR pendiente)
+- **Hecho:** en «Mis compras» cada entrada muestra el evento, el recinto con su localidad, el sector y la zona, y las vigentes llevan un QR que cambia cada 5 minutos, con cuenta regresiva y vista ampliada para escanear. Endpoint nuevo `GET /ventas/compras/qr` y migración `0006` con el secreto de cada ítem comprado. Change `ventas-tickets-con-qr`.
+- **Decisiones:**
+  - Los datos del evento **los pide el frontend a `eventos`**, una vez por evento: ventas no los usa en ninguna regla, así que copiarlos sumaba contrato y migración sin ganar nada.
+  - El código es un **HMAC del secreto de la compra y del número de ventana**, alineada al reloj: todas las entradas cambian a la vez y alcanza con una consulta por ventana. No se guardan códigos, se recalculan para verificar.
+  - El secreto es **por ítem comprado (`orden_items`) y no por ticket**: el ticket es el asiento del inventario y puede revenderse tras una devolución; con el secreto en la compra, la reventa invalida los códigos anteriores sin rotar nada.
+  - El QR sigue **hasta 6 h después del inicio** (configurable), para quien llega tarde, y se conserva con una devolución pendiente.
+  - La entrada **ya no muestra el estado del evento** («Evento finalizado», «Evento cancelado»): con ese plazo, «Evento finalizado» aparecía junto a un QR válido. Si la entrada sirve lo dicen el QR y la presentación anulada; queda el estado de la devolución.
+  - **El QR se muestra aunque haya mala señal**: si falla una renovación queda el último QR y la pantalla reintenta sola, con esperas crecientes y enseguida al volver la conexión o la pestaña. Una entrada anulada no dibuja el QR aunque la última respuesta de códigos todavía lo traiga. Se evaluó juntar compras y códigos en una sola respuesta, pero obliga a recargar todo el historial cada 5 minutos y a no cachear `/compras`.
+- **Problemas:**
+  - En móvil, los textos sin corte ensanchaban la grilla de `.lista` más que la pantalla: la columna pasó a `minmax(0, 1fr)`.
+  - jsdom no implementa el modal de `<dialog>`: el setup de los tests lo reemplaza por uno mínimo, y el diálogo mueve el foco a «Cerrar» al abrirse.
+  - El review antes del PR encontró que una sola renovación fallida borraba todos los QR sin reintentar, y que los tests de concurrencia solo miraban el estado final: se corrigieron las dos cosas.
+- **Evidencia:** change `ventas-tickets-con-qr`; tests `test_codigo_acceso.py`, `test_codigo_acceso_api.py`, `test_concurrencia.py` y `test_migraciones.py` (ventas), `test_proxy.py` y `test_rate_limit.py` (gateway) y `Compras.test.jsx` (frontend).
+
 ---
 
 ## Pendiente
@@ -148,6 +163,13 @@ Según las etapas de `openspec/config.yaml`:
 - Etapa III: búsqueda avanzada (en buena parte cubierta por la búsqueda de la Etapa II).
 - Etapa III: nginx como balanceador frente a varias réplicas del gateway.
 - Etapa III: stress test, incluida la caída de una instancia del gateway bajo carga.
+- Validar el QR de las entradas en el acceso (check-in) con el formato `TQ1`, aceptando la ventana anterior como tolerancia. Falta decidir qué pasa si el cliente se queda sin señal: hoy su último QR sirve entre 5 y 10 minutos. Opciones:
+  - ampliar la tolerancia (una captura de pantalla serviría más tiempo);
+  - entregar también el código de la ventana siguiente;
+  - generar el código en el celular, como un autenticador, con el secreto en el dispositivo;
+  - un plan B manual en la puerta, por DNI o número de ticket, que hace falta igual.
+
+  En cualquier caso la puerta tiene que marcar la entrada como usada, que es lo que evita el uso doble. También hay que decidir si el lector funciona sin conexión.
 
 Mejoras de seguridad postergadas:
 

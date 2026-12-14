@@ -10,6 +10,12 @@
   .orden-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .devolucion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radio-m); background: #FBF4EC; }
   .form-dev { border: 2px solid var(--tinta); border-radius: var(--radio-l); padding: 20px; background: var(--blanco); }
+  .qr-boton { padding: 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--arena); background: var(--blanco); cursor: zoom-in; }
+  .cuenta { font: 500 12px/16px var(--f-dato); color: var(--humo); }
+  .lugar-e { margin: 2px 0 0; }
+  .qr-ampliado { max-width: 380px; margin: 0 auto; padding: 28px 24px; border-radius: 18px; background: var(--blanco); text-align: center; box-shadow: 0 0 0 100vmax rgba(26,20,35,.06), 0 18px 40px rgba(26,20,35,.25); }
+  .qr-ampliado .qr { width: 260px; height: 260px; margin: 16px auto; }
+  .aviso-qr { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radio-m); background: #FBF4EC; }
 </style>
 </head>
 <body data-rol="cliente" data-actual="compras" data-titulo="Cliente · Mis compras y devoluciones (/compras · Compras.jsx)">
@@ -24,10 +30,10 @@
     <div class="entrada">
       <div class="cuerpo"><div class="afiche a1 franja"><div class="franjas"></div></div>
         <div class="datos-e"><div class="entre"><img src="../../marca/logo/tikquet-logo-horizontal-fondo-oscuro.svg" alt="Tik-quet" style="height:22px"><span class="chip">Recital</span></div>
-          <div><span class="tipo-e">Entrada general</span><h3>Marea Alta en vivo</h3><p class="chico secundario">Sábado 14 de marzo de 2027 · 21:00 h · Anfiteatro Laguna Azul, La Plata</p></div>
+          <div><span class="tipo-e">Entrada general</span><h3>Marea Alta en vivo</h3><p class="chico secundario lugar-e">Anfiteatro Laguna Azul · La Plata</p><p class="chico secundario lugar-e">Pista · Campo</p><p class="chico secundario">Sábado 14 de marzo de 2027 · 21:00 h</p></div>
           <div class="grilla-e"><div><small>Sector</small><span>Campo</span></div><div><small>Fila</small><span>—</span></div><div><small>Puerta</small><span>4</span></div><div><small>Precio</small><span>$ 32.000</span></div></div></div></div>
       <div class="corte"></div>
-      <div class="talon"><span class="etiqueta">Escaneá en la puerta</span><div class="qr"></div><div><div class="codigo">TQ-7F3K-29QX</div><div class="chico secundario">Orden 004218 · 1 de 2</div></div></div>
+      <div class="talon"><span class="etiqueta">Tocá para ampliar</span><a class="qr-boton" href="#ampliado" aria-label="Ampliar QR"><div class="qr"></div></a><span class="cuenta">Cambia en 3:03</span><div><div class="codigo">TQ-7F3K-29QX</div><div class="chico secundario">Orden 004218 · 1 de 2</div></div></div>
     </div>
     <div class="devolucion"><span class="chico">Entrada 1 de 2 · <span class="dato">TQ-7F3K-29QX</span></span><a class="btn sec chico" href="#pedido">Solicitar devolución</a></div>
 
@@ -45,20 +51,46 @@
   <div class="mk-rotulo">Estados de una devolución</div>
   <article class="orden">
     <div class="orden-cab"><h2>Orden #004102</h2><span class="secundario chico">Pagada el 20/11/2026 · <span class="dato">$ 30.000</span></span></div>
-    <div class="entrada anulada">
+    <div class="entrada">
       <div class="cuerpo"><div class="afiche a2 franja"><div class="franjas"></div></div>
         <div class="datos-e"><div class="entre"><img src="../../marca/logo/tikquet-logo-horizontal-fondo-oscuro.svg" alt="Tik-quet" style="height:22px"><span class="chip">Teatro</span></div>
-          <div><span class="tipo-e">Platea numerada</span><h3>La tempestad</h3><p class="chico secundario">Viernes 26 de febrero de 2027 · 20:30 h · Teatro Bosque Chico</p></div>
+          <div><span class="tipo-e">Platea numerada</span><h3>La tempestad</h3><p class="chico secundario lugar-e">Teatro Bosque Chico · La Plata</p><p class="chico secundario lugar-e">Platea · Platea baja</p><p class="chico secundario">Viernes 26 de febrero de 2027 · 20:30 h</p></div>
           <div class="grilla-e"><div><small>Sector</small><span>Platea baja</span></div><div><small>Fila</small><span>C</span></div><div><small>Asiento</small><span>7</span></div><div><small>Precio</small><span>$ 30.000</span></div></div></div></div>
       <div class="corte"></div>
-      <div class="talon"><span class="etiqueta">Devolución en revisión</span><div class="qr" style="opacity:.25"></div><div><div class="codigo">TQ-2C9A-07LP</div><div class="chico secundario">Orden 004102 · 1 de 1</div></div></div>
+      <div class="talon"><span class="etiqueta">Tocá para ampliar</span><a class="qr-boton" href="#ampliado" aria-label="Ampliar QR"><div class="qr"></div></a><span class="cuenta">Cambia en 3:03</span><div><div class="codigo">TQ-2C9A-07LP</div><div class="chico secundario">Orden 004102 · 1 de 1</div></div></div>
     </div>
     <div class="pila">
-      <div class="devolucion"><span class="chico">Pedida el 25/11/2026 · «Se me superpone con un viaje».</span><span class="chip aviso">Devolución pendiente</span></div>
-      <div class="devolucion"><span class="chico">Ejemplo · la entrada se anula y el asiento vuelve a la venta.</span><span class="chip exito">Devolución aprobada</span></div>
+      <div class="devolucion"><span class="chico">Pedida el 25/11/2026 · «Se me superpone con un viaje». Mientras se revisa, la entrada sigue siendo tuya y conserva su QR.</span><span class="chip aviso">Devolución pendiente</span></div>
+      <div class="devolucion"><span class="chico">Ejemplo · la entrada se anula, pierde el QR y el asiento vuelve a la venta.</span><span class="chip exito">Devolución aprobada</span></div>
       <div class="devolucion"><span class="chico">Ejemplo · nota del admin: «El evento es en menos de 48 h». Se puede volver a pedir.</span><span class="chip error">Devolución rechazada</span></div>
     </div>
   </article>
+</section>
+
+<section class="variante" id="ampliado">
+  <div class="mk-rotulo">QR ampliado para escanear en la puerta (se abre al tocar el QR del talón)</div>
+  <div class="qr-ampliado" role="dialog" aria-labelledby="qr-titulo">
+    <h2 id="qr-titulo">Marea Alta en vivo</h2>
+    <p class="dato">Entrada general · Campo</p>
+    <div class="qr"></div>
+    <p class="cuenta">Cambia en 3:03</p>
+    <p class="secundario chico">El código cambia cada 5 minutos: una captura de pantalla deja de servir enseguida.</p>
+    <a class="btn prim" href="#" style="margin-top:12px">Cerrar</a>
+  </div>
+</section>
+
+<section class="variante">
+  <div class="mk-rotulo">No se pudo cargar el QR o el detalle del evento</div>
+  <div class="aviso-qr"><span class="chico">No pudimos cargar el QR</span><a class="btn sec chico" href="#">Reintentar</a></div>
+  <div class="entrada">
+    <div class="cuerpo"><div class="afiche a1 franja"><div class="franjas"></div></div>
+      <div class="datos-e"><div class="entre"><img src="../../marca/logo/tikquet-logo-horizontal-fondo-oscuro.svg" alt="Tik-quet" style="height:22px"></div>
+        <div><span class="tipo-e">Entrada general</span><h3>Evento #12</h3><p class="chico secundario">Sábado 14 de marzo de 2027 · 21:00 h</p></div>
+        <div class="grilla-e"><div><small>Fila</small><span>—</span></div><div><small>Precio</small><span>$ 32.000</span></div></div></div></div>
+    <div class="corte"></div>
+    <div class="talon"><span class="etiqueta">QR no disponible</span><div><div class="codigo">TQ-7F3K-31MD</div><div class="chico secundario">Orden 004218 · 2 de 2</div></div></div>
+  </div>
+  <p class="secundario chico" style="margin-top:12px">Si el servicio de eventos no responde, la entrada muestra «Evento #id» con lo que ya sabe ventas (fecha, asiento, precio y estado).</p>
 </section>
 
 <section class="variante">

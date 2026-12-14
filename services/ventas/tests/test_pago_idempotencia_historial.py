@@ -40,6 +40,37 @@ def test_un_asiento_vendido_no_vuelve_a_liberarse(c, db_session):
     assert asiento(c, "A-1")["disponible"] is False
 
 
+def _secretos(db_session, orden_id):
+    return db_session.execute(text("SELECT secreto FROM orden_items WHERE orden_id = :o ORDER BY id"),
+                              {"o": orden_id}).scalars().all()
+
+
+def test_pago_da_un_secreto_propio_a_cada_item(c, db_session):
+    reserva = reservar(c, asientos=["A-1", "A-2"]).json()
+    orden = _pagar(c, reserva["id"]).json()
+    secretos = _secretos(db_session, orden["id"])
+    assert len(secretos) == 2 and secretos[0] != secretos[1]
+    assert all(len(s) == 64 and int(s, 16) >= 0 for s in secretos)
+
+
+def test_pago_repetido_no_cambia_los_secretos(c, db_session):
+    reserva = reservar(c, asientos=["A-1"]).json()
+    orden = _pagar(c, reserva["id"]).json()
+    antes = _secretos(db_session, orden["id"])
+    _pagar(c, reserva["id"])
+    assert _secretos(db_session, orden["id"]) == antes
+
+
+def test_el_secreto_no_sale_en_ninguna_respuesta(c, db_session):
+    reserva = reservar(c, asientos=["A-1"]).json()
+    pago = _pagar(c, reserva["id"])
+    (secreto,) = _secretos(db_session, pago.json()["id"])
+    respuestas = [pago, c.get(f"/ventas/reservas/{reserva['id']}", headers=CLIENTE), c.get("/ventas/compras", headers=CLIENTE)]
+    for r in respuestas:
+        assert r.status_code in (200, 201)
+        assert "secreto" not in r.text and secreto not in r.text
+
+
 def test_pago_de_reserva_vencida_responde_409(c, db_session):
     reserva = reservar(c, asientos=["A-1"]).json()
     _vencer(db_session)

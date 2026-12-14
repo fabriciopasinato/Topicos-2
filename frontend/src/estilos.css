@@ -96,7 +96,8 @@ main, .pagina { max-width: var(--ancho); margin: 0 auto; padding: 32px 32px 64px
   gap: 24px;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
-.lista { grid-template-columns: 1fr; gap: 16px; }
+/* minmax(0, ...) para que un texto sin cortes no ensanche la fila mas que la pantalla. */
+.lista { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .con-lateral { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
 .angosta { max-width: 480px; margin: 0 auto; }
 .media { max-width: 760px; margin: 0 auto; }
@@ -696,6 +697,22 @@ button.asiento:disabled, .asiento.ocupado {
   gap: 12px;
 }
 .entrada .datos-e .logo-entrada { height: 22px; width: auto; }
+/* min-width: 0 deja que el flex achique el bloque para recortar nombres largos. */
+.entrada .datos-e, .entrada .datos-e > div { min-width: 0; }
+.entrada .evento-e {
+  font: 700 22px/28px var(--f-titulo);
+  margin: 4px 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entrada .lugar-e {
+  margin: 0;
+  color: var(--bruma);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .entrada .tipo-e {
   font: 700 11px/14px var(--f-texto);
   letter-spacing: .1em;
@@ -736,6 +753,43 @@ button.asiento:disabled, .asiento.ocupado {
 }
 .entrada .talon .codigo { font: 500 13px/18px var(--f-dato); }
 .entrada.anulada .cuerpo { filter: grayscale(1); opacity: .65; }
+
+/* ----- QR de acceso ----- */
+.qr { display: inline-flex; line-height: 0; }
+.qr svg { display: block; border-radius: 6px; }
+/* El boton del talon es solo el QR: sin fondo ni forma de pildora. */
+button.qr-boton {
+  background: var(--blanco);
+  height: auto;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--arena);
+  cursor: zoom-in;
+}
+button.qr-boton:hover:not(:disabled) { filter: none; box-shadow: inset 0 0 0 2px var(--tinta); }
+.aviso-qr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: var(--radio-m);
+  background: #FBF4EC;
+}
+dialog.qr-ampliado {
+  border: 0;
+  border-radius: 18px;
+  padding: 28px 24px;
+  max-width: min(92vw, 380px);
+  background: var(--blanco);
+  color: var(--tinta);
+  text-align: center;
+}
+dialog.qr-ampliado::backdrop { background: rgba(26, 20, 35, .72); }
+dialog.qr-ampliado .pila { display: flex; flex-direction: column; align-items: center; }
+dialog.qr-ampliado h2 { overflow-wrap: anywhere; }
+dialog.qr-ampliado .qr svg { width: min(72vw, 280px); height: auto; }
 .devolucion {
   display: flex;
   align-items: center;
@@ -846,6 +900,9 @@ button.asiento:disabled, .asiento.ocupado {
   .entrada { flex-direction: column; }
   .entrada .cuerpo { border-radius: 18px 18px 0 0; }
   .entrada .franja { width: 64px; }
+  .entrada .datos-e { padding: 16px 18px; }
+  .entrada .evento-e { font-size: 18px; line-height: 24px; white-space: normal; }
+  .entrada .lugar-e { white-space: normal; }
   .entrada .corte { width: auto; height: 0; border-left: 0; border-top: 2px dashed var(--bruma); }
   .entrada .corte::before, .entrada .corte::after { top: -11px; left: auto; }
   .entrada .corte::before { left: -11px; }

@@ -149,6 +149,26 @@ Un cliente con sesión ve arriba de la cartelera hasta 6 eventos recomendados se
 
 Si la base de `descubrimiento` no responde, la cartelera, el detalle y la búsqueda funcionan igual, sin «Para vos». El cliente de los datos de demo ya tiene compras, vistas y una búsqueda, así que ve la sección al entrar.
 
+### Entradas con QR
+
+En «Mis compras», cada entrada muestra el evento, el recinto con su localidad y el sector y la zona, que el frontend pide a `eventos` una vez por evento (si no responde, la entrada dice «Evento #id»). Las entradas vigentes llevan un QR que cambia cada 5 minutos, con una cuenta regresiva; al tocarlo se abre en grande para escanear.
+
+- El QR lo entrega `GET /api/ventas/compras/qr`, una sola consulta para todas las entradas del cliente, con `Cache-Control: no-store`:
+
+  ```json
+  {
+    "ventana_segundos": 300,
+    "vence_at": "2026-12-20T21:05:00Z",
+    "segundos_restantes": 183,
+    "codigos": [{ "orden_item_id": 501, "contenido": "TQ1.501.5992668.K7Q2M4ZXB3LP9WRT5NDHC6YA" }]
+  }
+  ```
+
+- El contenido es `TQ1.<orden_item_id>.<ventana>.<firma>`: la firma es un HMAC-SHA256 del secreto de esa compra y del número de ventana. Cada compra tiene su propio secreto, que nunca sale de `ventas`, y los códigos no se guardan: se recalculan. Así se pueden verificar más adelante en el acceso.
+- Una entrada tiene QR mientras su devolución no esté aprobada, el evento no esté cancelado y no hayan pasado más horas desde el inicio que las configuradas. Con una devolución pendiente conserva el QR.
+- Configuración en `.env`: `QR_VENTANA_SEGUNDOS` (cada cuánto cambia, 300 por defecto) y `QR_HORAS_TRAS_INICIO` (hasta cuántas horas después del inicio sigue habiendo QR, 6 por defecto).
+- Validar el QR en la puerta todavía no está implementado.
+
 ## Comandos habituales
 
 | Quiero... | Comando | ¿Y los datos? |

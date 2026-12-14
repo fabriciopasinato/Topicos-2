@@ -243,3 +243,81 @@ def test_dos_admins_aprueban_misma_devolucion_simultaneamente(engine_paralelo):
     with engine_paralelo.connect() as c:
         assert c.scalar(text("SELECT estado FROM devoluciones WHERE id = :d"), {"d": dev_id}) == "aprobada"
         assert c.scalar(text("SELECT estado FROM tickets WHERE id = :t"), {"t": a7}) == "disponible"
+
+
+# --- Codigos de acceso ------------------------------------------------------------
+
+def _comprar_item(eng, fila, numero, clave):
+    ticket = _ticket(eng, fila, numero)
+    with Session(eng) as s:
+        reserva_id = servicio.reservar(s, 20, clave, _pedido([ticket]), TTL, MAXIMO).id
+        servicio.pagar(s, reserva_id, 20)
+        return next(t["orden_item_id"] for o in servicio.compras_de(s, 20) for t in o["tickets"]
+                    if t["ticket_id"] == ticket)
+
+
+def _items_con_codigo(s):
+    return {x["orden_item_id"] for x in servicio.codigos_de_acceso(s, 20)["codigos"]}
+
+
+def _observar_codigos(confirmado, observaciones):
+    """Consulta los codigos en bucle y anota (inicio, items) de cada consulta,
+    hasta hacer tres despues de que la otra tarea confirmo su commit."""
+    def tarea(s):
+        despues, limite = 0, time.monotonic() + 10
+        while despues < 3 and time.monotonic() < limite:
+            inicio = time.monotonic()
+            observaciones.append((inicio, _items_con_codigo(s)))
+            s.rollback()
+            if confirmado.is_set():
+                despues += 1
+        return despues
+    return tarea
+
+
+def _confirmando(accion, confirmado, fin):
+    def tarea(s):
+        resultado = accion(s)
+        fin["t"] = time.monotonic()
+        confirmado.set()
+        return resultado
+    return tarea
+
+
+def _verificar_observaciones(observaciones, fin, item_id):
+    assert all(items in (set(), {item_id}) for _, items in observaciones)
+    posteriores = [items for inicio, items in observaciones if inicio > fin["t"]]
+    assert posteriores, "ninguna consulta empezo despues del commit"
+    assert all(items == set() for items in posteriores)
+
+
+def test_codigos_consultados_mientras_se_aprueba_la_devolucion(engine_paralelo):
+    item_id = _comprar_item(engine_paralelo, "C", 1, "k-qr-dev")
+    with Session(engine_paralelo) as s:
+        dev_id = servicio.solicitar_devolucion(s, 20, item_id)["id"]
+        assert _items_con_codigo(s) == {item_id}
+    confirmado, fin, observaciones = threading.Event(), {}, []
+
+    resultados = _en_paralelo(
+        engine_paralelo,
+        [_confirmando(lambda s: servicio.aprobar_devolucion(s, dev_id, 1)["estado"], confirmado, fin)]
+        + [_observar_codigos(confirmado, observaciones)] * 5,
+    )
+    assert all(r[0] == "ok" for r in resultados)
+    _verificar_observaciones(observaciones, fin, item_id)
+
+
+def test_codigos_consultados_mientras_se_cancela_el_evento(engine_paralelo):
+    item_id = _comprar_item(engine_paralelo, "C", 2, "k-qr-cancel")
+    with Session(engine_paralelo) as s:
+        assert _items_con_codigo(s) == {item_id}
+    confirmado, fin, observaciones = threading.Event(), {}, []
+
+    resultados = _en_paralelo(
+        engine_paralelo,
+        [_confirmando(lambda s: servicio.actualizar_evento(s, EVENTO, 1, cancelar=True), confirmado, fin)]
+        + [_observar_codigos(confirmado, observaciones)] * 5,
+    )
+    assert all(r[0] == "ok" for r in resultados)
+    assert resultados[0][1] is True
+    _verificar_observaciones(observaciones, fin, item_id)
